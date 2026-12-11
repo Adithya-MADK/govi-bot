@@ -1,0 +1,1 @@
+"""Govi Bot data foundation."""
