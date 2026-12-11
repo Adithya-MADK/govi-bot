@@ -136,11 +136,13 @@ class DambullaSnapshot(Base):
     __tablename__ = "dambulla_snapshots"
     id: Mapped[int] = mapped_column(primary_key=True)
     snapshot_date: Mapped[date] = mapped_column(Date, index=True)
+    product_id: Mapped[int] = mapped_column()  # Dambulla DEC's own product id
     product: Mapped[str] = mapped_column(String(150))
+    product_type: Mapped[str | None] = mapped_column(String(50))
     commodity_id: Mapped[int | None] = mapped_column(ForeignKey("commodities.id"))
     min_price: Mapped[float | None] = mapped_column(Numeric(10, 2))
     max_price: Mapped[float | None] = mapped_column(Numeric(10, 2))
     unit: Mapped[str | None] = mapped_column(String(20))
     raw: Mapped[dict | None] = mapped_column(JSON)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    __table_args__ = (UniqueConstraint("snapshot_date", "product"),)
+    __table_args__ = (UniqueConstraint("snapshot_date", "product_id"),)

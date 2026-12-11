@@ -1,8 +1,149 @@
+import datetime as dt
+import logging
+from pathlib import Path
+
 import typer
 
-app = typer.Typer(help="Govi Bot data jobs")
+app = typer.Typer(help="Govi Bot data jobs", no_args_is_help=True)
+log = logging.getLogger("govi")
+MAX_CONSECUTIVE_ERRORS = 5
+
+
+def _date(v: str) -> dt.date:
+    return dt.date.today() if v == "today" else dt.date.fromisoformat(v)
 
 
 @app.callback()
-def main() -> None:
-    """Govi Bot data jobs."""
+def main(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
+    logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+@app.command()
+def seed() -> None:
+    """Load commodities/markets (+ aliases) from config/*.yaml into the database."""
+    from govi.cbsl.ingest import seed_reference
+    from govi.db import get_session
+    with get_session() as s:
+        seed_reference(s)
+    typer.echo("reference data seeded")
+
+
+def _process_day(s, client, d: dt.date) -> str:
+    """Fetch (or reuse cache), parse and store one CBSL day. Returns the status."""
+    from govi.cbsl.fetch import fetch_report
+    from govi.cbsl.ingest import record_document, store_report
+    from govi.cbsl.parsers.detect import parse_report
+    res = fetch_report(d, client)
+    if res.status != "ok":
+        record_document(s, d, res, None)
+        s.commit()
+        return res.status
+    try:
+        rep = parse_report(res.path, d)
+    except Exception as e:  # noqa: BLE001 - any parser crash is recorded, not fatal
+        record_document(s, d, res, None, error=f"{type(e).__name__}: {e}")
+        s.commit()
+        return "parse_failed"
+    return store_report(s, d, res, rep).status
+
+
+@app.command("backfill-cbsl")
+def backfill_cbsl(
+    from_: str = typer.Option("2017-01-01", "--from"),
+    to: str = typer.Option("today", "--to"),
+    include_weekends: bool = typer.Option(False, help="Also probe Saturdays/Sundays"),
+    retry_errors: bool = typer.Option(True, help="Retry dates that previously hit fetch_error"),
+) -> None:
+    """Download + parse CBSL reports. Resumable: finished dates are skipped."""
+    from sqlalchemy import select
+
+    from govi.db import get_session
+    from govi.http import PoliteClient
+    from govi.models import SourceDocument
+    start, end = _date(from_), _date(to)
+    client = PoliteClient()
+    counts: dict[str, int] = {}
+    errors_in_row = 0
+    with get_session() as s:
+        done = {d: st for d, st in s.execute(
+            select(SourceDocument.report_date, SourceDocument.status)
+            .where(SourceDocument.source == "cbsl"))}
+        d = start
+        while d <= end:
+            if (not include_weekends and d.weekday() >= 5) or \
+               done.get(d) in ("ok", "not_found", "parse_failed") or \
+               (done.get(d) == "fetch_error" and not retry_errors):
+                d += dt.timedelta(days=1)
+                continue
+            st = _process_day(s, client, d)
+            counts[st] = counts.get(st, 0) + 1
+            log.info("%s %s", d, st)
+            errors_in_row = errors_in_row + 1 if st == "fetch_error" else 0
+            if errors_in_row >= MAX_CONSECUTIVE_ERRORS:
+                typer.echo(f"Stopping: {errors_in_row} consecutive fetch errors (blocked? "
+                           "see data-report). Re-run later to resume.", err=True)
+                raise typer.Exit(2)
+            d += dt.timedelta(days=1)
+    client.close()
+    typer.echo(f"done {start}..{end}: {counts}")
+
+
+@app.command("update-daily")
+def update_daily() -> None:
+    """CBSL (today) + Dambulla snapshot (today) + weather (recent days + 7-day forecast)."""
+    from govi.dambulla.snapshot import snapshot_day
+    from govi.db import get_session
+    from govi.http import PoliteClient
+    from govi.weather.ingest import ingest_recent_and_forecast
+    today = dt.date.today()
+    client = PoliteClient()
+    with get_session() as s:
+        typer.echo(f"CBSL {today}: {_process_day(s, client, today)}")
+        n = snapshot_day(s, today, client)
+        typer.echo(f"Dambulla DEC {today}: " + ("source failed" if n is None else f"{n} products"))
+        try:
+            typer.echo(f"weather: {ingest_recent_and_forecast(s, client)} rows upserted")
+        except Exception as e:  # noqa: BLE001
+            typer.echo(f"weather failed: {e}", err=True)
+    client.close()
+
+
+@app.command("backfill-weather")
+def backfill_weather(from_: str = typer.Option("2017-01-01", "--from"),
+                     to: str = typer.Option("today", "--to")) -> None:
+    """Historical daily rain/temperature for all configured locations."""
+    from govi.db import get_session
+    from govi.http import PoliteClient
+    from govi.weather.ingest import ingest_history
+    client = PoliteClient()
+    with get_session() as s:
+        typer.echo(f"{ingest_history(s, client, _date(from_), _date(to))} rows upserted")
+
+
+@app.command("snapshot-dambulla")
+def snapshot_dambulla(day: str = typer.Option("today")) -> None:
+    """Store Dambulla DEC min/max prices for one day."""
+    from govi.dambulla.snapshot import snapshot_day
+    from govi.db import get_session
+    from govi.http import PoliteClient
+    with get_session() as s:
+        n = snapshot_day(s, _date(day), PoliteClient())
+    typer.echo("source failed" if n is None else f"{n} products stored")
+
+
+@app.command("data-report")
+def data_report(from_: str = typer.Option(None, "--from"), to: str = typer.Option(None, "--to")):
+    """Rows per year, missing trading days, coverage, parse failures."""
+    from govi.db import get_session
+    from govi.reports.data_report import build
+    with get_session() as s:
+        typer.echo(build(s, _date(from_) if from_ else None, _date(to) if to else None))
+
+
+@app.command("compare")
+def compare(pdf: Path, date: str) -> None:
+    """Print raw PDF lines next to the parsed rows (for manual spot-checks)."""
+    from govi.cbsl.compare import comparison_markdown
+    typer.echo(comparison_markdown(pdf, _date(date)))
