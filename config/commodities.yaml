@@ -1,0 +1,16 @@
+# Canonical commodity -> aliases. PROVISIONAL: extended after inspecting real PDFs;
+# unseen names are recorded in unmapped_names and surfaced by data-report.
+commodities:
+  - {name: Beans,        category: vegetable, aliases: ["Beans (Green)", "Green Beans", "Bean"]}
+  - {name: Carrot,       category: vegetable, aliases: ["Carrots"]}
+  - {name: Cabbage,      category: vegetable, aliases: ["Cabbages"]}
+  - {name: Tomato,       category: vegetable, aliases: ["Tomatoes"]}
+  - {name: Brinjal,      category: vegetable, aliases: ["Brinjals", "Eggplant"]}
+  - {name: Pumpkin,      category: vegetable, aliases: ["Pumpkins"]}
+  - {name: Snake Gourd,  category: vegetable, aliases: ["Snakegourd"]}
+  - {name: Green Chilli, category: vegetable, aliases: ["Green Chillies", "Chillie (Green)"]}
+  - {name: Lime,         category: vegetable, aliases: ["Limes"]}
+  - {name: Big Onion (Imported), category: vegetable, aliases: ["Big Onions (Imported)", "Onion Big (Imported)"]}
+  - {name: Red Onion (Local),    category: vegetable, aliases: ["Red Onions (Local)"]}
+  - {name: Potato (Local),       category: vegetable, aliases: ["Potatoes (Local)"]}
+  - {name: Potato (Imported),    category: vegetable, aliases: ["Potatoes (Imported)"]}

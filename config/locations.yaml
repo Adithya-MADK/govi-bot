@@ -1,0 +1,12 @@
+# Key vegetable growing areas for weather. Coordinates are approximate town centres.
+locations:
+  - {name: Nuwara Eliya,   lat: 6.9497, lon: 80.7891}
+  - {name: Welimada,       lat: 6.9000, lon: 80.9167}
+  - {name: Bandarawela,    lat: 6.8328, lon: 80.9981}
+  - {name: Thambuttegama,  lat: 8.1500, lon: 80.2833}
+  - {name: Anuradhapura,   lat: 8.3114, lon: 80.4037}
+  - {name: Galewela,       lat: 7.7586, lon: 80.5686}   # Galewela/Sigiriya belt
+  - {name: Puttalam,       lat: 8.0408, lon: 79.8394}
+  - {name: Embilipitiya,   lat: 6.3333, lon: 80.8500}
+  - {name: Mahiyanganaya,  lat: 7.3333, lon: 81.0000}
+  - {name: Hanguranketha,  lat: 7.1500, lon: 80.8167}
