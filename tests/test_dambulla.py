@@ -6,18 +6,19 @@ from govi.dambulla.source import parse_records
 from govi.normalise import match_commodity
 
 # every product name Dambulla DEC returned on 2026-12-11 (89 products)
-PRODUCTS = """Avacado|Banana - Abul|Banana - Ambun|Banana - Kolikuttu|Banana - Sini|Coconut|
-Gooseberry|Guava|Indian bael|King Coconut|Mango - Karatha Kolomban|Mango - Malu|Mango- Other|Mango- TJC|Papaya|
-Passion|Passion|Peanuts|Pineapple|Red Banana|Soursop|Watermelon|Woodapple|Athugowa|Curry Leaves|
-Gotukola|Lettuce|Mukunuwenna|Onion Leaves|Water Spinach|Kiriala|Kohila|Lotus Roots|Manioc|
-Potatoes - Import|Potatoes - Nuwaraeliya|Sweet Potato|Wild -Baby Potato|Corns|Cowpea|Finger Millet|
-Gram|Green Gram|Sesame|Soya Bean|Tamarind|Ambarella|Ash Plantain|Beans|
-Beetroot Cut - Puththalama|Beetroot - Nuwaraeliya|Big Onion Import|Big Onion Lanka|Bitter Gourd|
-Brinjal|Butternut Squash|Cabbage|Capsicum|Cauliflower|Chaw - Chaw|Cooking Melon|Cucumber|
-Dry Chillies|Eggplant|Garlic|Ginger|Green Chili|Jackfruit|Lady's Fingers|Leeks|Lime|Nai Miris|
-Nnolkhol|Nuwaraeliya Carrot|Plantain Flower|Pumpkin - Big|Pumpkin - Malashian|Raddish|
-Red Onion Import|Red Onion- Lanka|Ridge Gourd|Snake Gourd|Thai Eggplant|Thithbatu|
-Thumbakarawila|Tomato|Turmeric|Winged Bean|Yard - Long Beans""".replace("\n", "").split("|")
+PRODUCTS = """Avacado|Banana - Abul|Banana - Ambun|Banana - Kolikuttu|Banana - Sini|Coconut|Gooseberry|
+Guava|Indian bael|King Coconut|Mango - Karatha Kolomban|Mango - Malu|Mango- Other|
+Mango- TJC|Papaya|Passion|Passion|Peanuts|Pineapple|Red Banana|Soursop|Watermelon|
+Woodapple|Athugowa|Curry Leaves|Gotukola|Lettuce|Mukunuwenna|Onion Leaves|Water Spinach|
+Kiriala|Kohila|Lotus Roots|Manioc|Potatoes - Import|Potatoes - Nuwaraeliya|Sweet Potato|
+Wild -Baby Potato|Corns|Cowpea|Finger Millet|Gram|Green Gram|Sesame|Soya Bean|Tamarind|
+Ambarella|Ash Plantain|Beans|Beetroot Cut - Puththalama|Beetroot - Nuwaraeliya|
+Big Onion Import|Big Onion Lanka|Bitter Gourd|Brinjal|Butternut Squash|Cabbage|Capsicum|
+Cauliflower|Chaw - Chaw|Cooking Melon|Cucumber|Dry Chillies|Eggplant|Garlic|Ginger|
+Green Chili|Jackfruit|Lady's Fingers|Leeks|Lime|Nai Miris|Nnolkhol|Nuwaraeliya Carrot|
+Plantain Flower|Pumpkin - Big|Pumpkin - Malashian|Raddish|Red Onion Import|
+Red Onion- Lanka|Ridge Gourd|Snake Gourd|Thai Eggplant|Thithbatu|Thumbakarawila|Tomato|
+Turmeric|Winged Bean|Yard - Long Beans""".replace("\n", "").split("|")
 
 
 def test_product_list_has_89_entries():
