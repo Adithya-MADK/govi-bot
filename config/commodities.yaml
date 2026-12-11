@@ -1,16 +1,51 @@
-# Canonical commodity -> aliases. PROVISIONAL: extended after inspecting real PDFs;
-# unseen names are recorded in unmapped_names and surfaced by data-report.
+# Canonical commodity -> aliases. Matching is case/punctuation-insensitive
+# ("Red-Onions (lmp)" and "red onions lmp" are the same key). 'lmp' is a typo CBSL uses for 'Imp'.
+# Names not matched are saved in unmapped_names and shown by data-report.
 commodities:
-  - {name: Beans,        category: vegetable, aliases: ["Beans (Green)", "Green Beans", "Bean"]}
-  - {name: Carrot,       category: vegetable, aliases: ["Carrots"]}
-  - {name: Cabbage,      category: vegetable, aliases: ["Cabbages"]}
-  - {name: Tomato,       category: vegetable, aliases: ["Tomatoes"]}
-  - {name: Brinjal,      category: vegetable, aliases: ["Brinjals", "Eggplant"]}
-  - {name: Pumpkin,      category: vegetable, aliases: ["Pumpkins"]}
-  - {name: Snake Gourd,  category: vegetable, aliases: ["Snakegourd"]}
-  - {name: Green Chilli, category: vegetable, aliases: ["Green Chillies", "Chillie (Green)"]}
-  - {name: Lime,         category: vegetable, aliases: ["Limes"]}
-  - {name: Big Onion (Imported), category: vegetable, aliases: ["Big Onions (Imported)", "Onion Big (Imported)"]}
-  - {name: Red Onion (Local),    category: vegetable, aliases: ["Red Onions (Local)"]}
-  - {name: Potato (Local),       category: vegetable, aliases: ["Potatoes (Local)"]}
-  - {name: Potato (Imported),    category: vegetable, aliases: ["Potatoes (Imported)"]}
+  # vegetables
+  - {name: Beans,       category: vegetable, aliases: ["Beans (Green)", "Green Beans", "Bean"]}
+  - {name: Carrot,      category: vegetable, aliases: ["Carrots"]}
+  - {name: Cabbage,     category: vegetable, aliases: ["Cabbages"]}
+  - {name: Tomato,      category: vegetable, aliases: ["Tomatoes"]}
+  - {name: Brinjal,     category: vegetable, aliases: ["Brinjals", "Eggplant"]}
+  - {name: Pumpkin,     category: vegetable, aliases: ["Pumpkins"]}
+  - {name: Snake Gourd, category: vegetable, aliases: ["Snakegourd"]}
+  - {name: Green Chilli, category: vegetable, aliases: ["Green Chillies", "Chilli (Green)"]}
+  - {name: Lime,        category: vegetable, aliases: ["Limes"]}
+  # other staples
+  - {name: Red Onion (Local),     category: other, aliases: ["Red-Onions (local)", "Red Onions (Local)"]}
+  - {name: Red Onion (Imported),  category: other, aliases: ["Red-Onions (Imp)", "Red Onion (Imp)", "Red Onions (Imported)"]}
+  - {name: Big Onion (Local),     category: other, aliases: ["Big-Onions (local)", "Big Onions (Local)"]}
+  - {name: Big Onion (Imported),  category: other, aliases: ["Big-Onions (Imp)", "Big Onion (Imp)", "Big Onions (Imported)"]}
+  - {name: Potato (Local),        category: other, aliases: ["Potatoes (local)", "Potatoes (Local)"]}
+  - {name: Potato (Imported),     category: other, aliases: ["Potatoes (Imp)", "Potato (Imp)"]}
+  - {name: Dried Chilli (Imported), category: other, aliases: ["Dried Chillies (Imp)", "Dried Chilli (Imp)"]}
+  - {name: Coconut,       category: other, aliases: ["Coconut (Avg.)", "Coconut (Rs./Nut)"]}
+  - {name: Coconut Oil,   category: other, aliases: ["Coconut oil"]}
+  - {name: Red Dhal,      category: other, aliases: ["Dhal"]}
+  - {name: Sugar (White), category: other, aliases: ["Sugar"]}
+  - {name: Egg (White),   category: other, aliases: ["Eggs", "Egg"]}
+  - {name: Katta (Imported),  category: other, aliases: ["Katta", "Katta (Imp)"]}
+  - {name: Sprat (Imported),  category: other, aliases: ["Sprats", "Sprat (Imp)"]}
+  # fruits
+  - {name: Banana (Sour), category: fruit, aliases: []}
+  - {name: Papaw,         category: fruit, aliases: ["Papaya"]}
+  - {name: Pineapple,     category: fruit, aliases: []}
+  - {name: Apple (Imported),  category: fruit, aliases: ["Apple (Imp)"]}
+  - {name: Orange (Imported), category: fruit, aliases: ["Orange (Imp)"]}
+  # rice
+  - {name: Samba,        category: rice, aliases: []}
+  - {name: Nadu,         category: rice, aliases: []}
+  - {name: Kekulu (White), category: rice, aliases: ["Kekulu White"]}
+  - {name: Kekulu (Red),   category: rice, aliases: ["Kekulu Red"]}
+  - {name: Ponni Samba (Imported), category: rice, aliases: ["Ponni Samba (Imp)"]}
+  - {name: Nadu (Imported),        category: rice, aliases: ["Nadu (Imp)"]}
+  - {name: Kekulu (White) (Imported), category: rice, aliases: ["Kekulu (White) (Imp)"]}
+  # fish
+  - {name: Kelawalla, category: fish, aliases: []}
+  - {name: Thalapath, category: fish, aliases: []}
+  - {name: Balaya,    category: fish, aliases: []}
+  - {name: Paraw,     category: fish, aliases: []}
+  - {name: Salaya,    category: fish, aliases: []}
+  - {name: Hurulla,   category: fish, aliases: []}
+  - {name: Linna,     category: fish, aliases: []}

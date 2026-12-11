@@ -3,6 +3,6 @@ markets:
   - {name: Pettah,          kind: wholesale_retail, district: Colombo,    lat: 6.9366, lon: 79.8517, aliases: [Pettah Market, Pettah (Colombo)]}
   - {name: Dambulla,        kind: economic_centre,  district: Matale,     lat: 7.8731, lon: 80.6517, aliases: [Dambulla Dedicated Economic Centre, Dambulla DEC]}
   - {name: Narahenpita,     kind: retail,           district: Colombo,    lat: 6.8900, lon: 79.8760, aliases: [Narahenpita Economic Centre]}
-  - {name: Marandagahamula, kind: economic_centre,  district: Gampaha,    lat: 7.1450, lon: 79.9980, aliases: [Marandagahamula Market]}
+  - {name: Marandagahamula, kind: economic_centre,  district: Gampaha,    lat: 7.1450, lon: 79.9980, aliases: [Marandagahamula Market, Maradagahamula]}
   - {name: Peliyagoda,      kind: fish,             district: Gampaha,    lat: 6.9610, lon: 79.8780, aliases: [Peliyagoda Fish Market]}
   - {name: Negombo,         kind: fish,             district: Gampaha,    lat: 7.2086, lon: 79.8358, aliases: [Negombo Fish Market]}
