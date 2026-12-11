@@ -133,6 +133,21 @@ def snapshot_dambulla(day: str = typer.Option("today")) -> None:
     typer.echo("source failed" if n is None else f"{n} products stored")
 
 
+@app.command("remap-dambulla")
+def remap_dambulla() -> None:
+    """Re-apply commodity aliases to stored Dambulla snapshots and list unmapped products."""
+    from govi.cbsl.ingest import seed_reference
+    from govi.dambulla.snapshot import remap_commodities, unmapped_products
+    from govi.db import get_session
+    from govi.normalise import _commodity_index
+    _commodity_index.cache_clear()
+    with get_session() as s:
+        seed_reference(s)
+        typer.echo(f"{remap_commodities(s)} snapshot rows re-linked")
+        left = unmapped_products(s)
+        typer.echo(f"unmapped products ({len(left)}): {left}")
+
+
 @app.command("data-report")
 def data_report(from_: str = typer.Option(None, "--from"), to: str = typer.Option(None, "--to")):
     """Rows per year, missing trading days, coverage, parse failures."""

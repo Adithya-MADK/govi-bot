@@ -131,3 +131,34 @@ def test_header_of_every_sample_has_both_price_types(parsed):
     for key in F:
         rep = rep_of(parsed, key)
         assert {"wholesale", "retail"} <= {p.price_type for p in rep.prices}
+
+
+def test_v4_fish_retail_columns_2026_07_09(parsed):
+    """Verified against the PDF: in the fish section the retail columns are
+    Pettah (blank/grey), Negombo (4th column) and Narahenpita (5th column)."""
+    rep = rep_of(parsed, "v4c")
+    k = find(rep, "Kelawalla", "Negombo", "retail")
+    assert (k.price, k.prev_price) == (2200.0, 2160.0)
+    n = find(rep, "Kelawalla", "Narahenpita", "retail")
+    assert (n.price, n.prev_price) == (3200.0, 3200.0)
+    assert find(rep, "Kelawalla", "Pettah", "retail") is None
+    assert find(rep, "Kelawalla", "Dambulla", "retail") is None  # column is Negombo, not Dambulla
+    # wholesale: Peliyagoda + Negombo
+    assert find(rep, "Kelawalla", "Peliyagoda", "wholesale").price == 1800.0
+    assert find(rep, "Kelawalla", "Negombo", "wholesale").price == 1450.0
+    # no fish row anywhere lands on Pettah or Dambulla
+    fish = {"Kelawalla", "Thalapath", "Balaya", "Paraw", "Salaya", "Hurulla", "Linna"}
+    for p in rep.prices:
+        if p.commodity in fish:
+            assert p.market in {"Peliyagoda", "Negombo", "Narahenpita"}, p
+    # Balaya: Negombo retail 1,200 (prev n.a.), Narahenpita retail 1,560
+    assert find(rep, "Balaya", "Negombo", "retail").price == 1200.0
+    assert find(rep, "Balaya", "Narahenpita", "retail").price == 1560.0
+
+
+@pytest.mark.parametrize("key", ["v4a", "v4b", "v4c", "v4d"])
+def test_v4_fish_never_on_pettah_or_dambulla(parsed, key):
+    fish = {"Kelawalla", "Thalapath", "Balaya", "Paraw", "Salaya", "Hurulla", "Linna"}
+    for p in rep_of(parsed, key).prices:
+        if p.commodity in fish:
+            assert p.market in {"Peliyagoda", "Negombo", "Narahenpita"}, p

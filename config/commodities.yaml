@@ -4,22 +4,23 @@
 commodities:
   # vegetables
   - {name: Beans,       category: vegetable, aliases: ["Beans (Green)", "Green Beans", "Bean"]}
-  - {name: Carrot,      category: vegetable, aliases: ["Carrots"]}
+  - {name: Carrot,      category: vegetable, aliases: ["Carrots", "Nuwaraeliya Carrot"]}
   - {name: Cabbage,     category: vegetable, aliases: ["Cabbages"]}
   - {name: Tomato,      category: vegetable, aliases: ["Tomatoes"]}
   - {name: Brinjal,     category: vegetable, aliases: ["Brinjals", "Eggplant"]}
-  - {name: Pumpkin,     category: vegetable, aliases: ["Pumpkins"]}
+  - {name: Pumpkin,     category: vegetable, aliases: ["Pumpkins", "Pumpkin - Big", "Pumpkin - Malashian"]}
   - {name: Snake Gourd, category: vegetable, aliases: ["Snakegourd"]}
-  - {name: Green Chilli, category: vegetable, aliases: ["Green Chillies", "Chilli (Green)"]}
+  - {name: Green Chilli, category: vegetable, aliases: ["Green Chillies", "Chilli (Green)", "Green Chili"]}
   - {name: Lime,        category: vegetable, aliases: ["Limes"]}
   # other staples
-  - {name: Red Onion (Local),     category: other, aliases: ["Red-Onions (local)", "Red Onions (Local)"]}
-  - {name: Red Onion (Imported),  category: other, aliases: ["Red-Onions (Imp)", "Red Onion (Imp)", "Red Onions (Imported)"]}
-  - {name: Big Onion (Local),     category: other, aliases: ["Big-Onions (local)", "Big Onions (Local)"]}
-  - {name: Big Onion (Imported),  category: other, aliases: ["Big-Onions (Imp)", "Big Onion (Imp)", "Big Onions (Imported)"]}
-  - {name: Potato (Local),        category: other, aliases: ["Potatoes (local)", "Potatoes (Local)"]}
-  - {name: Potato (Imported),     category: other, aliases: ["Potatoes (Imp)", "Potato (Imp)"]}
+  - {name: Red Onion (Local),     category: other, aliases: ["Red-Onions (local)", "Red Onions (Local)", "Red Onion- Lanka"]}
+  - {name: Red Onion (Imported),  category: other, aliases: ["Red-Onions (Imp)", "Red Onion (Imp)", "Red Onions (Imported)", "Red Onion Import"]}
+  - {name: Big Onion (Local),     category: other, aliases: ["Big-Onions (local)", "Big Onions (Local)", "Big Onion Lanka"]}
+  - {name: Big Onion (Imported),  category: other, aliases: ["Big-Onions (Imp)", "Big Onion (Imp)", "Big Onions (Imported)", "Big Onion Import"]}
+  - {name: Potato (Local),        category: other, aliases: ["Potatoes (local)", "Potatoes (Local)", "Potatoes - Nuwaraeliya"]}
+  - {name: Potato (Imported),     category: other, aliases: ["Potatoes (Imp)", "Potato (Imp)", "Potatoes - Import"]}
   - {name: Dried Chilli (Imported), category: other, aliases: ["Dried Chillies (Imp)", "Dried Chilli (Imp)"]}
+  - {name: Dried Chilli, category: other, aliases: ["Dry Chillies"]}  # Dambulla: origin not stated
   - {name: Coconut,       category: other, aliases: ["Coconut (Avg.)", "Coconut (Rs./Nut)"]}
   - {name: Coconut Oil,   category: other, aliases: ["Coconut oil"]}
   - {name: Red Dhal,      category: other, aliases: ["Dhal"]}
@@ -49,3 +50,71 @@ commodities:
   - {name: Salaya,    category: fish, aliases: []}
   - {name: Hurulla,   category: fish, aliases: []}
   - {name: Linna,     category: fish, aliases: []}
+  # --- Dambulla DEC products with no CBSL equivalent (kept as their own commodities) ---
+  # Variants of one item merge (Beetroot x2, Passion x2); distinct varieties stay separate.
+  - {name: Beetroot,    category: vegetable, aliases: ["Beetroot Cut - Puththalama", "Beetroot - Nuwaraeliya"]}
+  - {name: Bitter Gourd, category: vegetable, aliases: []}
+  - {name: Butternut Squash, category: vegetable, aliases: []}
+  - {name: Capsicum,    category: vegetable, aliases: []}
+  - {name: Cauliflower, category: vegetable, aliases: []}
+  - {name: Chow Chow,   category: vegetable, aliases: ["Chaw - Chaw", "Chayote"]}
+  - {name: Cooking Melon, category: vegetable, aliases: []}
+  - {name: Cucumber,    category: vegetable, aliases: []}
+  - {name: Garlic,      category: vegetable, aliases: []}
+  - {name: Ginger,      category: vegetable, aliases: []}
+  - {name: Jackfruit,   category: vegetable, aliases: []}
+  - {name: Ladies Fingers, category: vegetable, aliases: ["Lady's Fingers", "Okra"]}
+  - {name: Leeks,       category: vegetable, aliases: []}
+  - {name: Bird Chilli, category: vegetable, aliases: ["Nai Miris"]}
+  - {name: Knolkhol,    category: vegetable, aliases: ["Nnolkhol", "Kohlrabi"]}
+  - {name: Plantain Flower, category: vegetable, aliases: []}
+  - {name: Radish,      category: vegetable, aliases: ["Raddish"]}
+  - {name: Ridge Gourd, category: vegetable, aliases: ["Luffa"]}
+  - {name: Thai Eggplant, category: vegetable, aliases: []}
+  - {name: Thibbatu,    category: vegetable, aliases: ["Thithbatu"]}
+  - {name: Thumba Karawila, category: vegetable, aliases: ["Thumbakarawila"]}
+  - {name: Turmeric,    category: vegetable, aliases: []}
+  - {name: Winged Bean, category: vegetable, aliases: []}
+  - {name: Long Beans,  category: vegetable, aliases: ["Yard - Long Beans", "Yard-Long Beans"]}
+  - {name: Ash Plantain, category: vegetable, aliases: []}
+  - {name: Ambarella,   category: fruit, aliases: []}
+  - {name: Athugowa,    category: leafy, aliases: []}
+  - {name: Curry Leaves, category: leafy, aliases: []}
+  - {name: Gotukola,    category: leafy, aliases: []}
+  - {name: Lettuce,     category: leafy, aliases: []}
+  - {name: Mukunuwenna, category: leafy, aliases: []}
+  - {name: Onion Leaves, category: leafy, aliases: []}
+  - {name: Water Spinach, category: leafy, aliases: ["Kankun"]}
+  - {name: Kiriala,     category: tuber, aliases: []}
+  - {name: Kohila,      category: tuber, aliases: []}
+  - {name: Lotus Roots, category: tuber, aliases: []}
+  - {name: Manioc,      category: tuber, aliases: ["Cassava"]}
+  - {name: Sweet Potato, category: tuber, aliases: []}
+  - {name: Baby Potato (Wild), category: tuber, aliases: ["Wild -Baby Potato"]}
+  - {name: Avocado,     category: fruit, aliases: ["Avacado"]}
+  - {name: Banana (Abul),      category: fruit, aliases: ["Banana - Abul", "Banana - Ambul"]}
+  - {name: Banana (Ambun),     category: fruit, aliases: ["Banana - Ambun"]}
+  - {name: Banana (Kolikuttu), category: fruit, aliases: ["Banana - Kolikuttu"]}
+  - {name: Banana (Sini),      category: fruit, aliases: ["Banana - Sini"]}
+  - {name: Banana (Red),       category: fruit, aliases: ["Red Banana"]}
+  - {name: Gooseberry,  category: fruit, aliases: []}
+  - {name: Guava,       category: fruit, aliases: []}
+  - {name: Bael,        category: fruit, aliases: ["Indian bael"]}
+  - {name: King Coconut, category: fruit, aliases: []}
+  - {name: Mango (Karatha Kolomban), category: fruit, aliases: ["Mango - Karatha Kolomban"]}
+  - {name: Mango (Malu),  category: fruit, aliases: ["Mango - Malu"]}
+  - {name: Mango (TJC),   category: fruit, aliases: ["Mango- TJC"]}
+  - {name: Mango (Other), category: fruit, aliases: ["Mango- Other"]}
+  - {name: Passion Fruit, category: fruit, aliases: ["Passion"]}
+  - {name: Soursop,     category: fruit, aliases: []}
+  - {name: Watermelon,  category: fruit, aliases: []}
+  - {name: Woodapple,   category: fruit, aliases: ["Wood Apple"]}
+  - {name: Peanuts,     category: grain, aliases: []}
+  - {name: Maize,       category: grain, aliases: ["Corns", "Corn"]}
+  - {name: Cowpea,      category: grain, aliases: []}
+  - {name: Finger Millet, category: grain, aliases: ["Kurakkan"]}
+  - {name: Gram,        category: grain, aliases: []}
+  - {name: Green Gram,  category: grain, aliases: ["Mung Bean"]}
+  - {name: Sesame,      category: grain, aliases: []}
+  - {name: Soya Bean,   category: grain, aliases: []}
+  - {name: Tamarind,    category: other, aliases: []}
