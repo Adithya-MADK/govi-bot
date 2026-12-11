@@ -6,7 +6,8 @@ from govi.dambulla.source import parse_records
 from govi.normalise import match_commodity
 
 # every product name Dambulla DEC returned on 2026-12-11 (89 products)
-PRODUCTS = """Avacado|Banana - Abul|Banana - Ambun|Banana - Kolikuttu|Banana - Sini|Coconut|Gooseberry|
+PRODUCTS = """\
+Avacado|Banana - Abul|Banana - Ambun|Banana - Kolikuttu|Banana - Sini|Coconut|Gooseberry|
 Guava|Indian bael|King Coconut|Mango - Karatha Kolomban|Mango - Malu|Mango- Other|
 Mango- TJC|Papaya|Passion|Passion|Peanuts|Pineapple|Red Banana|Soursop|Watermelon|
 Woodapple|Athugowa|Curry Leaves|Gotukola|Lettuce|Mukunuwenna|Onion Leaves|Water Spinach|
