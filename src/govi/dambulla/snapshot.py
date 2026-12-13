@@ -1,19 +1,53 @@
 import datetime as dt
+from dataclasses import dataclass, field
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from govi.dambulla.source import fetch_day
+from govi.dambulla.source import DambullaRecord, fetch_day
 from govi.http import PoliteClient
 from govi.models import Commodity, DambullaSnapshot
 from govi.normalise import match_commodity
 
+LOOKBACK_DAYS = 10
 
-def snapshot_day(s: Session, day: dt.date, client: PoliteClient) -> int | None:
-    """Store min/max per product for `day`. Returns rows stored, None if the source failed."""
-    recs = fetch_day(day, client)
-    if recs is None:
-        return None
+
+@dataclass
+class SnapshotResult:
+    stored: dict[dt.date, int] = field(default_factory=dict)  # market date -> products
+    failed: bool = False  # the source failed, so earlier days were not checked
+
+
+def stored_dates(s: Session, since: dt.date) -> set[dt.date]:
+    return set(s.scalars(select(DambullaSnapshot.snapshot_date)
+                         .where(DambullaSnapshot.snapshot_date >= since).distinct()))
+
+
+def snapshot_missing(s: Session, today: dt.date, client: PoliteClient,
+                     lookback: int = LOOKBACK_DAYS) -> SnapshotResult:
+    """Store every published market day in the last `lookback` days that we do not have.
+
+    The DEC publishes late and not on every day, so a run may find nothing for today, and
+    a skipped run is made up by the next one. Stored dates are not requested again.
+    """
+    result = SnapshotResult()
+    have = stored_dates(s, today - dt.timedelta(days=lookback - 1))
+    for offset in range(lookback):
+        day = today - dt.timedelta(days=offset)
+        if day in have:
+            continue
+        records = fetch_day(day, client)
+        if records is None:
+            result.failed = True
+            break  # source is down: do not spend a timeout on every earlier day
+        if records:  # [] = nothing published for that day
+            result.stored[day] = store_records(s, day, records)
+    return result
+
+
+def store_records(s: Session, day: dt.date, recs: list[DambullaRecord]) -> int:
+    """Store min/max per product under the market date the API reports."""
     ids = {c.canonical_name: c.id for c in s.query(Commodity)}
     rows_by_key: dict = {}
     for r in recs:
@@ -37,7 +71,6 @@ def snapshot_day(s: Session, day: dt.date, client: PoliteClient) -> int | None:
 
 def remap_commodities(s: Session) -> int:
     """Re-link stored snapshots to canonical commodities (after aliases were extended)."""
-    from sqlalchemy import select
     ids = {c.canonical_name: c.id for c in s.query(Commodity)}
     changed = 0
     for row in s.scalars(select(DambullaSnapshot)):
@@ -51,6 +84,5 @@ def remap_commodities(s: Session) -> int:
 
 
 def unmapped_products(s: Session) -> list[str]:
-    from sqlalchemy import select
     return sorted(set(s.scalars(select(DambullaSnapshot.product)
                                 .where(DambullaSnapshot.commodity_id.is_(None)))))

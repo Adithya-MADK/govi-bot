@@ -35,7 +35,7 @@ The report format has changed over the years, so there are parsers for four layo
 
 ### Dambulla daily snapshots
 
-Records the minimum and maximum price per product from the Dambulla Dedicated Economic Centre (DEC). Product names are matched to the same commodity list as the CBSL data. Snapshots only build up on the days the job is run.
+Records the minimum and maximum price per product from the Dambulla Dedicated Economic Centre (DEC). Product names are matched to the same commodity list as the CBSL data. Each run fetches every published market day from the last 10 days that is not stored yet, under its market date, so non-trading days and missed runs lose nothing. Gaps older than 10 days are not filled.
 
 ### Weather
 

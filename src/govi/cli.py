@@ -135,10 +135,18 @@ def backfill_harti(
     typer.echo(f"done: {counts}")
 
 
+def _snapshot_dambulla(s, day: dt.date, client) -> str:
+    from govi.dambulla.snapshot import LOOKBACK_DAYS, snapshot_missing
+    res = snapshot_missing(s, day, client)
+    parts = [f"{d}: {n} products" for d, n in sorted(res.stored.items())]
+    if res.failed:
+        parts.append("source failed")
+    return ", ".join(parts) or f"nothing new in the last {LOOKBACK_DAYS} days"
+
+
 @app.command("update-daily")
 def update_daily() -> None:
-    """CBSL (today) + Dambulla snapshot (today) + weather (recent days + 7-day forecast)."""
-    from govi.dambulla.snapshot import snapshot_day
+    """CBSL (today) + Dambulla days not yet stored + weather (recent days + 7-day forecast)."""
     from govi.db import get_session
     from govi.http import PoliteClient
     from govi.weather.ingest import ingest_recent_and_forecast
@@ -146,8 +154,7 @@ def update_daily() -> None:
     client = PoliteClient()
     with get_session() as s:
         typer.echo(f"CBSL {today}: {_process_day(s, client, today)}")
-        n = snapshot_day(s, today, client)
-        typer.echo(f"Dambulla DEC {today}: " + ("source failed" if n is None else f"{n} products"))
+        typer.echo(f"Dambulla DEC: {_snapshot_dambulla(s, today, client)}")
         try:
             typer.echo(f"weather: {ingest_recent_and_forecast(s, client)} rows upserted")
         except Exception as e:  # noqa: BLE001
@@ -169,13 +176,11 @@ def backfill_weather(from_: str = typer.Option("2017-01-01", "--from"),
 
 @app.command("snapshot-dambulla")
 def snapshot_dambulla(day: str = typer.Option("today")) -> None:
-    """Store Dambulla DEC min/max prices for one day."""
-    from govi.dambulla.snapshot import snapshot_day
+    """Store Dambulla DEC min/max prices for market days missing in the 10 days up to DAY."""
     from govi.db import get_session
     from govi.http import PoliteClient
     with get_session() as s:
-        n = snapshot_day(s, _date(day), PoliteClient())
-    typer.echo("source failed" if n is None else f"{n} products stored")
+        typer.echo(_snapshot_dambulla(s, _date(day), PoliteClient()))
 
 
 @app.command("remap-dambulla")
