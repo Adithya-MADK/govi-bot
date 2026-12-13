@@ -1,7 +1,13 @@
 import datetime as dt
 
 from govi.cbsl.parsers.base import W
-from govi.harti.daily import DailyReport, header_markets, parse_minmax, parse_table
+from govi.harti.daily import (
+    DailyReport,
+    column_date,
+    header_markets,
+    parse_minmax,
+    parse_table,
+)
 from govi.harti.listing import name_date, parse_weekly_listing
 from govi.harti.weekly import (
     WeeklyReport,
@@ -134,6 +140,14 @@ def test_daily_minmax_layout_dates_night_markets_and_fixes_a_wrong_file_year():
         ("Meegoda", "Beetroot", "N'Eliya"): (dt.date(2022, 12, 31), 280, 290),
         ("Meegoda", "Lime", ""): (dt.date(2022, 12, 31), 100, 120),
         ("Meegoda", "Potato (Local)", "N'Eliya"): (dt.date(2022, 12, 31), 420, 430)}
+
+
+def test_daily_column_date_repairs_stale_year_and_swapped_day_month():
+    assert column_date(dt.date(2017, 1, 1), dt.date(2018, 1, 2)) == dt.date(2018, 1, 1)
+    assert column_date(dt.date(2017, 12, 31), dt.date(2018, 1, 2)) == dt.date(2017, 12, 31)
+    assert column_date(dt.date(2016, 12, 31), dt.date(2018, 1, 2)) == dt.date(2017, 12, 31)
+    assert column_date(dt.date(2015, 5, 10), dt.date(2015, 10, 6)) == dt.date(2015, 10, 5)
+    assert column_date(dt.date(2015, 7, 2), dt.date(2015, 7, 1)) is None
 
 
 def test_daily_bulletin_date_from_file_name():

@@ -112,6 +112,27 @@ def header_dates(text: str) -> list[dt.date]:
     return out
 
 
+def column_date(d: dt.date, bulletin_date: dt.date) -> dt.date | None:
+    """The date a market column means, or None if it cannot be made to fit the bulletin.
+
+    A column is at most a week older than its bulletin. Headers that are not have usually kept
+    last year, or have day and month swapped.
+    """
+    def fits(x: dt.date) -> bool:
+        return 0 <= (bulletin_date - x).days <= 7
+
+    if fits(d):
+        return d
+    for month, day in ((d.month, d.day), (d.day, d.month)):
+        for year in (bulletin_date.year, bulletin_date.year - 1):
+            try:
+                if fits(x := dt.date(year, month, day)):
+                    return x
+            except ValueError:
+                continue
+    return None
+
+
 def row_crop(label: str) -> tuple[str, str] | None:
     key = re.sub(r"[^a-z]", "", label.lower())
     if key in ROWS:
@@ -135,10 +156,13 @@ def parse_table(lines: list[list[W]], bulletin_date: dt.date, rep: DailyReport) 
     n = len(markets)
     dates = next((d for t in reversed(texts[max(0, start - 3):start])
                   if len(d := header_dates(t)) == n), [bulletin_date] * n)
-    for d in sorted(set(dates)):
-        if not 0 <= (bulletin_date - d).days <= 7:
+    fixed = {d: column_date(d, bulletin_date) for d in dates}
+    for d, x in sorted(fixed.items()):
+        if x is None:
             rep.warnings.append(f"column date {d} does not fit bulletin date {bulletin_date}")
-    dates = [d if 0 <= (bulletin_date - d).days <= 7 else bulletin_date for d in dates]
+        elif x != d:
+            rep.warnings.append(f"column date {d} read as {x}")
+    dates = [fixed[d] or bulletin_date for d in dates]
 
     rows = []
     for line in lines[start + 1:]:
