@@ -1,7 +1,7 @@
 import datetime as dt
 
 from govi.cbsl.parsers.base import W
-from govi.harti.daily import DailyReport, header_markets, parse_table
+from govi.harti.daily import DailyReport, header_markets, parse_minmax, parse_table
 from govi.harti.listing import name_date, parse_weekly_listing
 from govi.harti.weekly import (
     WeeklyReport,
@@ -114,6 +114,26 @@ def test_daily_table_uses_column_dates_and_keeps_varieties_apart():
     assert got == {
         ("Kandy", "Cabbage", "N'Eliya"): (13, 100), ("Meegoda", "Cabbage", "N'Eliya"): (12, 90),
         ("Meegoda", "Cabbage", "Kandy"): (12, 80), ("Kandy", "Elabatu", ""): (13, 60)}
+
+
+def test_daily_minmax_layout_dates_night_markets_and_fixes_a_wrong_file_year():
+    rep = DailyReport()
+    assert parse_minmax([
+        line("Vegetable wholesale price in main markets on 01/01/2023 (Rs./kg)"),
+        line(("Serial", 0), ("Item", 30), ("Kandy", 100), ("Meegoda*", 200)),
+        line(("Min", 100), ("Max", 140), ("Min", 180), ("Max", 220)),
+        line(("1", 0), ("Beet", 10), ("up", 30), ("country", 45), ("300", 100), ("330", 140),
+             ("280", 180), ("290", 220)),
+        line(("2", 0), ("Lime", 10), ("100", 180), ("120", 220)),
+        line(("3", 0), ("Potato", 10), ("(Nuwara", 40), ("Eliya)", 95), ("420", 180), ("430", 220)),
+        line("*Meegoda market functions at night and prices are previous day night (31/12/2022)"),
+    ], dt.date(2022, 1, 1), rep)
+    got = {(p.market, p.commodity, p.variety): (p.date, p.low, p.high) for p in rep.prices}
+    assert got == {
+        ("Kandy", "Beetroot", "N'Eliya"): (dt.date(2023, 1, 1), 300, 330),
+        ("Meegoda", "Beetroot", "N'Eliya"): (dt.date(2022, 12, 31), 280, 290),
+        ("Meegoda", "Lime", ""): (dt.date(2022, 12, 31), 100, 120),
+        ("Meegoda", "Potato (Local)", "N'Eliya"): (dt.date(2022, 12, 31), 420, 430)}
 
 
 def test_daily_bulletin_date_from_file_name():

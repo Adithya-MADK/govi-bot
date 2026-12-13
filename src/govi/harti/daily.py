@@ -1,8 +1,9 @@
 """Parser for the per-market wholesale vegetable table in HARTI's daily bulletin.
 
-The table has one column per market and one row per crop, each cell a "lo- hi" range or "-".
-Only the English page is read. Each market column carries its own date, which can be a day
-older than the bulletin.
+Two layouts. The usual one has one column per market and one row per crop, each cell a "lo- hi"
+range or "-", with a date per market column that can be a day older than the bulletin. Some
+2022-23 bulletins instead have separate Min and Max columns per market, and a footnote dating
+the night markets' prices. Only English pages are read.
 """
 
 from __future__ import annotations
@@ -27,8 +28,12 @@ MARKETS = {
     "keppetipola": "Keppetipola",
     "kappetipola": "Keppetipola", "keppatipola": "Keppetipola", "kappatipola": "Keppetipola",
     "nuwaraeliya": "Nuwara Eliya", "bandarawela": "Bandarawela", "veyangoda": "Veyangoda",
+    "megoda": "Meegoda", "thambuththegam": "Thambuththegama", "peliyagod": "Peliyagoda",
+    "veyangod": "Veyangoda",
 }
 _MARKET_RE = re.compile("|".join(sorted(MARKETS, key=len, reverse=True)))
+_FOOT_DATE = re.compile(r"previous day night \((\d{1,2}/\d{1,2}/\d{4})\)")
+_NUMBER = re.compile(r"[\d,]+(\.\d+)?")
 _DATE = re.compile(r"(\d{4})[./-](\d{1,2})[./-](\d{1,2})|(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})")
 
 # row label (letters only) -> (canonical commodity, variety) where the two differ
@@ -48,6 +53,17 @@ ROWS = {
     "potatoimported": ("Potato (Imported)", ""),
     "potatowelimada": ("Potato (Local)", "Welimada"),
     "potatonuwaraeliya": ("Potato (Local)", "N'Eliya"),
+    # Min/Max layout spellings; "up country" beet is the N'Eliya row of the usual layout
+    "beetlowcountry": ("Beetroot", ""),
+    "beetupcountry": ("Beetroot", "N'Eliya"),
+    "laddiesfingers": ("Ladies Fingers", ""),
+    "bittergourd": ("Bitter Gourd", ""),
+    "longbean": ("Long Beans", ""),
+    "greenchillie": ("Green Chilli", ""),
+    "importedbigonion": ("Big Onion (Imported)", ""),
+    "importedpotato": ("Potato (Imported)", ""),
+    "sweetpotato": ("Sweet Potato", ""),
+    "drumstic": ("Drumstick", ""),
     "bonionimported": ("Big Onion (Imported)", ""),
     "bigonionlocal": ("Big Onion (Local)", ""),
     "ambul": ("Banana (Sour)", ""),
@@ -79,6 +95,7 @@ class DailyReport:
 def header_markets(text: str) -> list[str] | None:
     """Markets in column order, or None if the header has a name we do not know."""
     joined = re.sub(r"[^a-z]", "", text.lower().replace("variety", "").replace("market", ""))
+    joined = joined.replace("norochcholtehambuththegama", "norochcholethambuththegama")
     if _MARKET_RE.sub("", joined):
         return None
     return [MARKETS[m] for m in _MARKET_RE.findall(joined)]
@@ -118,6 +135,9 @@ def parse_table(lines: list[list[W]], bulletin_date: dt.date, rep: DailyReport) 
     n = len(markets)
     dates = next((d for t in reversed(texts[max(0, start - 3):start])
                   if len(d := header_dates(t)) == n), [bulletin_date] * n)
+    for d in sorted(set(dates)):
+        if not 0 <= (bulletin_date - d).days <= 7:
+            rep.warnings.append(f"column date {d} does not fit bulletin date {bulletin_date}")
     dates = [d if 0 <= (bulletin_date - d).days <= 7 else bulletin_date for d in dates]
 
     rows = []
@@ -152,11 +172,66 @@ def parse_table(lines: list[list[W]], bulletin_date: dt.date, rep: DailyReport) 
     return True
 
 
+def parse_minmax(lines: list[list[W]], bulletin_date: dt.date, rep: DailyReport) -> bool:
+    """The layout with Min and Max columns. Returns False if the page does not hold it."""
+    texts = [" ".join(w.text for w in ln) for ln in lines]
+    sub = next((i for i, ln in enumerate(lines) if i and len(ln) >= 4
+                and {w.text for w in ln} == {"Min", "Max"}), None)
+    if sub is None:
+        return False
+    header = re.sub(r"^(Serial )?Item ", "", texts[sub - 1])
+    markets = header_markets(header)
+    if not markets or len(lines[sub]) != 2 * len(markets):
+        rep.issues.append(f"unknown market column in header: {texts[sub - 1]}")
+        return True
+    centres = [w.cx for w in lines[sub]]
+    left = centres[0] - (centres[1] - centres[0]) / 2
+
+    # the file name is sometimes a year out: believe the title if the footnote backs it up
+    title = next((d[0] for t in texts[:sub] if len(d := header_dates(t)) == 1), None)
+    foot = next((t for t in texts if _FOOT_DATE.search(t)), "")
+    night = header_dates(_FOOT_DATE.search(foot)[1])[0] if foot else None
+    date = bulletin_date
+    if title and title != bulletin_date:
+        if night and 0 <= (title - night).days <= 7:
+            date = title
+        rep.warnings.append(f"title date {title}, file name date {bulletin_date}, used {date}")
+    if night is None or not 0 <= (date - night).days <= 7:
+        night = date
+    night_markets = {m for m in markets if m in foot}
+
+    for line in lines[sub + 1:]:
+        # a long crop name can run into the first column, so split on digits, not position
+        label = " ".join(w.text for w in line if not _NUMBER.fullmatch(w.text))
+        cells = {}
+        for w in line:
+            if w.cx >= left and _NUMBER.fullmatch(w.text):
+                i = min(range(len(centres)), key=lambda k: abs(centres[k] - w.cx))
+                cells[i] = float(w.text.replace(",", ""))
+        if not cells or not re.match(r"[A-Za-z]", label):
+            continue
+        crop = row_crop(label)
+        if crop is None:
+            rep.warnings.append(f"unmapped row: {label}")
+            continue
+        for i, market in enumerate(markets):
+            lo, hi = cells.get(2 * i), cells.get(2 * i + 1)
+            if lo is None and hi is None:
+                continue
+            if lo is None or hi is None or not 0 < lo <= hi <= 20000:
+                rep.warnings.append(f"{market} {label}: bad range {lo}-{hi}")
+                continue
+            day = night if market in night_markets else date
+            rep.prices.append(DailyPrice(day, market, *crop, lo, hi))
+    return True
+
+
 def parse_daily(path, bulletin_date: dt.date) -> DailyReport:
     rep = DailyReport()
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages[:4]:
-            if parse_table(page_lines(page), bulletin_date, rep):
+            lines = page_lines(page)
+            if parse_table(lines, bulletin_date, rep) or parse_minmax(lines, bulletin_date, rep):
                 break
         else:
             rep.issues.append("no vegetable market table found")
