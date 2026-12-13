@@ -97,6 +97,27 @@ class Price(Base):
     )
 
 
+class RangePriceRow(Base):
+    """A min-max price over a period (HARTI publishes ranges, not single prices)."""
+
+    __tablename__ = "range_prices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    commodity_id: Mapped[int] = mapped_column(ForeignKey("commodities.id"))
+    market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"))
+    price_type: Mapped[str] = mapped_column(String(10))  # wholesale / retail / farmgate
+    unit: Mapped[str] = mapped_column(String(20))
+    min_price: Mapped[float] = mapped_column(Numeric(10, 2))
+    max_price: Mapped[float] = mapped_column(Numeric(10, 2))
+    source: Mapped[str] = mapped_column(String(30))  # harti_weekly
+    document_id: Mapped[int] = mapped_column(ForeignKey("source_documents.id"), index=True)
+    __table_args__ = (
+        UniqueConstraint("period_start", "commodity_id", "market_id", "price_type", "source"),
+        Index("ix_range_prices_commodity_market", "commodity_id", "market_id", "period_start"),
+    )
+
+
 class ReportSummary(Base):
     __tablename__ = "report_summaries"
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -1,4 +1,4 @@
-# HARTI price data - investigation (nothing built yet)
+# HARTI price data - investigation
 
 HARTI = Hector Kobbekaduwa Agrarian Research and Training Institute (harti.gov.lk), "Market Information" section.
 Investigated 2026-12-11 from the listing pages plus two sample PDFs (weekly no. 34/2026, monthly Oct 2024).
@@ -27,11 +27,28 @@ around Colombo and main markets in the major producing areas". It lists the data
 **Weekly (wk 34, 2026, 38 pages):** narrative + tables for rice/paddy, field crops, vegetables (up-country vs
 low-country), fruits, coconut, fish, eggs. Retail and wholesale. The narrative explains price moves and **names
 the supply areas** (e.g. "decreased supply from Nuwara Eliya, Puttalam and Welimada") - the same kind of
-information as CBSL's summary text, useful for Phase 2/3. Weekly tables not inspected for per-market detail.
+information as CBSL's summary text, useful for Phase 2/3.
 
-**Daily:** file names suggest vegetable price sheets (`Vegetable Pricenew ex1(YYYY.MM.DD).pdf`,
-`Vegetables Wholesale Prices (YYYY.MM.DD).pdf`, `daily_DD-MM-YYYY.pdf`); contents **not read** - market coverage
-unknown. Several listing rows link to bare folders or to files in the wrong month folder.
+**Daily (checked 2026-12-13, seven sample files, one per period):** **per-market wholesale vegetable prices (min-max,
+Rs/kg) are published.** The older observations above about per-market detail apply to the monthly bulletin only.
+
+| Sample | Markets in the vegetable table |
+|---|---|
+| 2015-12-31 | 6: Pettah, Kandy, Dambulla, Meegoda, Norochchole, Thambuththegama |
+| 2018-12-31 | 8: + Keppetipola (spelt "Kappetipola"), Nuwara Eliya |
+| 2021-12-31 | 9: + Bandarawela |
+| 2024-12-31, 2026-03-29, 2026-12-06, 2026-12-11 | 10: Peliyagoda (in place of Pettah), + Veyangoda |
+
+- In `daily_*.pdf` and `Vegetable Pricenew ex1(...)` files the vegetable table is page 2; page 1 is rice and other
+  staples for Pettah and Marandagahamula. `Vegetables Wholesale Prices (...)` files (Sundays in the sample) start
+  with the vegetable table. Later pages repeat it in Sinhala.
+- Each market column has its own date, which can be a day older than the bulletin.
+- Only the seven files above were read, so the dates on which markets were added are not known.
+- Several listing rows link to bare folders or to files in the wrong month folder.
+
+**Weekly (checked 2026-12-13, week 47 of 2026):** also per market. Tables 01-13 give min-max by location (about 30
+locations) for rice, subsidiary crops, vegetables (wholesale and retail), fruits, fish, dried fish and meat;
+Table 16 gives farmgate prices by producing area. Some cells print as `######` in the PDF itself.
 
 ## URL patterns
 - Weekly: `https://www.harti.gov.lk/assets/pdf/food_price/weekly/eng/{YYYY}/weekly_{NN}_{YYYY}_Eng.pdf`
@@ -40,10 +57,6 @@ unknown. Several listing rows link to bare folders or to files in the wrong mont
 - Daily: `.../daily/eng/{YYYY}/{Month}/...` (several naming patterns).
 - Listing pages carry typos (e.g. a week-19 end date "2029-05-14"), so dates must be derived and checked, not trusted.
 
-## Assessment / suggested next step (for Phase 1, not done)
-1. Read 2-3 *daily* PDFs first - that decides whether HARTI gives per-market (Keppetipola, Meegoda, Nuwara Eliya,
-   Thambuththegama) prices. That is the valuable question.
-2. If yes: scrape the daily listing page for URLs (names are inconsistent), parse into the same `prices` table
-   with `source='harti'` and new markets; if only national averages: use weekly/monthly for breadth of commodities and the
-   narrative for supply-area signals.
-3. Check robots/terms and keep the same polite 1 req/s + honest User-Agent.
+## Access
+`robots.txt` returns 404 and the listing pages answered our honest User-Agent with 200. No terms of use were found
+on the two listing pages beyond a copyright notice, so ask HARTI before redistributing the data.

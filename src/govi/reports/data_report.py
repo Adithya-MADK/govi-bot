@@ -22,12 +22,12 @@ def build(s: Session, start: dt.date | None = None, end: dt.date | None = None) 
     out.append("\n## Missing trading days (weekdays with no usable report and not confirmed 404)")
     rows = q("""
         select g::date from generate_series(
-            coalesce(cast(:s as date), (select min(report_date) from source_documents)),
-            coalesce(cast(:e as date), (select max(report_date) from source_documents)),
+            coalesce(cast(:s as date), (select min(report_date) from source_documents where source = 'cbsl')),
+            coalesce(cast(:e as date), (select max(report_date) from source_documents where source = 'cbsl')),
             interval '1 day') g
         where extract(isodow from g) < 6
           and not exists (select 1 from source_documents d where d.report_date = g::date
-                          and d.status in ('ok','not_found'))
+                          and d.source = 'cbsl' and d.status in ('ok','not_found'))
         order by 1""", s=start, e=end)
     out.append(f"  {len(rows)} days" + (": " + ", ".join(str(r[0]) for r in rows[:40])
                                          + (" ..." if len(rows) > 40 else "") if rows else ""))
@@ -58,4 +58,8 @@ def build(s: Session, start: dt.date | None = None, end: dt.date | None = None) 
     out.append("  weather_daily rows: %d" % q("select count(*) from weather_daily")[0][0])
     out.append("  dambulla_snapshots rows: %d (days: %d)" % tuple(
         q("select count(*), count(distinct snapshot_date) from dambulla_snapshots")[0]))
+    out.append("\n## HARTI weekly price ranges per year")
+    for y, t, n, w in q("select extract(year from period_start)::int, price_type, count(*), "
+                        "count(distinct period_start) from range_prices group by 1,2 order by 1,2"):
+        out.append(f"  {y} {t:<9} {n:>7} rows, {w} weeks")
     return "\n".join(out)

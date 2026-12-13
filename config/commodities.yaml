@@ -52,7 +52,7 @@ commodities:
   - {name: Linna,     category: fish, aliases: []}
   # --- Dambulla DEC products with no CBSL equivalent (kept as their own commodities) ---
   # Variants of one item merge (Beetroot x2, Passion x2); distinct varieties stay separate.
-  - {name: Beetroot,    category: vegetable, aliases: ["Beetroot Cut - Puththalama", "Beetroot - Nuwaraeliya"]}
+  - {name: Beetroot,    category: vegetable, aliases: ["Beet Root", "Beetroot Cut - Puththalama", "Beetroot - Nuwaraeliya"]}
   - {name: Bitter Gourd, category: vegetable, aliases: []}
   - {name: Butternut Squash, category: vegetable, aliases: []}
   - {name: Capsicum,    category: vegetable, aliases: []}
@@ -66,7 +66,7 @@ commodities:
   - {name: Ladies Fingers, category: vegetable, aliases: ["Lady's Fingers", "Okra"]}
   - {name: Leeks,       category: vegetable, aliases: []}
   - {name: Bird Chilli, category: vegetable, aliases: ["Nai Miris"]}
-  - {name: Knolkhol,    category: vegetable, aliases: ["Nnolkhol", "Kohlrabi"]}
+  - {name: Knolkhol,    category: vegetable, aliases: ["Knol Khol", "Nnolkhol", "Kohlrabi"]}
   - {name: Plantain Flower, category: vegetable, aliases: []}
   - {name: Radish,      category: vegetable, aliases: ["Raddish"]}
   - {name: Ridge Gourd, category: vegetable, aliases: ["Luffa"]}
@@ -89,7 +89,7 @@ commodities:
   - {name: Kohila,      category: tuber, aliases: []}
   - {name: Lotus Roots, category: tuber, aliases: []}
   - {name: Manioc,      category: tuber, aliases: ["Cassava"]}
-  - {name: Sweet Potato, category: tuber, aliases: []}
+  - {name: Sweet Potato, category: tuber, aliases: ["Sweet Potatoe", "Sweet Potatoes"]}
   - {name: Baby Potato (Wild), category: tuber, aliases: ["Wild -Baby Potato"]}
   - {name: Avocado,     category: fruit, aliases: ["Avacado"]}
   - {name: Banana (Abul),      category: fruit, aliases: ["Banana - Abul", "Banana - Ambul"]}
@@ -118,3 +118,11 @@ commodities:
   - {name: Sesame,      category: grain, aliases: []}
   - {name: Soya Bean,   category: grain, aliases: []}
   - {name: Tamarind,    category: other, aliases: []}
+  # HARTI: origin or size stated differently from CBSL
+  - {name: Butter Beans, category: vegetable, aliases: []}
+  - {name: Drumstick, category: vegetable, aliases: []}
+  - {name: Coconut (Large), category: other, aliases: []}
+  - {name: Coconut (Small), category: other, aliases: []}
+  - {name: Red Onion, category: other, aliases: []}
+  - {name: Big Onion, category: other, aliases: []}
+  - {name: Potato, category: other, aliases: []}

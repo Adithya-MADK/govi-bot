@@ -90,6 +90,51 @@ def backfill_cbsl(
     typer.echo(f"done {start}..{end}: {counts}")
 
 
+@app.command("backfill-harti")
+def backfill_harti(
+    from_: str = typer.Option("2015-01-01", "--from"),
+    to: str = typer.Option("today", "--to"),
+    reparse: bool = typer.Option(False, help="Parse weeks that are already stored again"),
+) -> None:
+    """Download + parse HARTI weekly bulletins. Cached files are not downloaded again."""
+    from sqlalchemy import select
+
+    from govi.db import get_session
+    from govi.harti.fetch import Refused, download
+    from govi.harti.ingest import SOURCE, ingest_weekly
+    from govi.harti.listing import WEEKLY_PAGE, parse_weekly_listing
+    from govi.http import PoliteClient
+    from govi.models import SourceDocument
+    start, end = _date(from_), _date(to)
+    client = PoliteClient(timeout=90)
+    page = client.get(WEEKLY_PAGE)
+    page.raise_for_status()
+    bulletins = [b for b in parse_weekly_listing(page.text)
+                 if b.start is None or start <= b.start <= end or b.start.year > end.year + 1]
+    counts: dict[str, int] = {}
+    errors_in_row = 0
+    with get_session() as s:
+        done = set(s.scalars(select(SourceDocument.url).where(
+            SourceDocument.source == SOURCE, SourceDocument.status != "parse_failed")))
+        for b in reversed(bulletins):  # oldest first
+            if b.url in done and not reparse:
+                continue
+            try:
+                got, path = download(b, client)
+            except Refused as e:
+                typer.echo(f"Stopping: {e}", err=True)
+                raise typer.Exit(2) from e
+            st = ingest_weekly(s, b, path) if path else got
+            counts[st] = counts.get(st, 0) + 1
+            log.info("%s %s %s", b.start, st, b.cache_name)
+            errors_in_row = errors_in_row + 1 if st == "fetch_error" else 0
+            if errors_in_row >= MAX_CONSECUTIVE_ERRORS:
+                typer.echo("Stopping: repeated fetch errors. Re-run later to resume.", err=True)
+                break
+    client.close()
+    typer.echo(f"done: {counts}")
+
+
 @app.command("update-daily")
 def update_daily() -> None:
     """CBSL (today) + Dambulla snapshot (today) + weather (recent days + 7-day forecast)."""

@@ -1,0 +1,93 @@
+import datetime as dt
+
+from govi.cbsl.parsers.base import W
+from govi.harti.listing import parse_weekly_listing
+from govi.harti.weekly import (
+    WeeklyReport,
+    header_columns,
+    parse_farmgate_column,
+    parse_grid,
+    parse_week_dates,
+    split_row,
+    table_type,
+)
+
+
+def line(*words, top=0.0):
+    """Words as ('text', x0); plain strings are placed 60pt apart."""
+    out = []
+    for i, w in enumerate(words):
+        text, x = w if isinstance(w, tuple) else (w, i * 60)
+        out.append(W(text, x, x + 40, top))
+    return out
+
+
+def test_week_dates():
+    assert parse_week_dates("Week 47: 20 - 26 Nov 2026") == (
+        dt.date(2026, 11, 20), dt.date(2026, 11, 26))
+    assert parse_week_dates("Week 01: 31 December 2021 - 06 January 2022") == (
+        dt.date(2021, 12, 31), dt.date(2022, 1, 6))
+    assert parse_week_dates("Week 44: 30 Oct - Nov 05 2026") == (
+        dt.date(2026, 10, 30), dt.date(2026, 11, 5))
+    assert parse_week_dates("Table 06 (Contd.)") is None
+
+
+def test_table_type_comes_from_wording_not_number():
+    # 2015: "Table 06" is retail; from mid-2017 "Table 06" is wholesale
+    assert table_type(":Selected Markets : Retail Prices of Vegetables (Rs/Kg)") == "retail"
+    assert table_type(": Selected Markets: Wholesale Price of Vegetables(Rs/Kg)") == "wholesale"
+    assert table_type(" - Farmgate\\Producer Prices of Food Commodities") == "farmgate"
+    assert table_type(": Colombo: Wholesale Prices (Rs/kg)") is None
+
+
+def test_header_prefers_longest_name():
+    assert header_columns("Locations Butter Beans Green Beans Carrot Knol Khol") == [
+        "Butter Beans", "Green Beans", "Carrot", "Knol Khol"]
+
+
+def test_split_row_cell_styles():
+    label, cells = split_row(line("15", "Meegoda", "(DEC)", "−", "100.00−", "120.00",
+                                  "1100.00−1150.00", "200.00", "240.00", "######−1200.00"))
+    assert label == "Meegoda (DEC)"
+    assert [(lo, hi) for _, lo, hi in cells] == [
+        (None, None), (100.0, 120.0), (1100.0, 1150.0), (200.0, 240.0), (None, 1200.0)]
+
+
+def test_grid_keeps_columns_when_a_cell_is_blank():
+    rep = WeeklyReport()
+    header = line("Locations", "Carrot", "Leeks", "Tomato")
+    full = line(("Kandy", 0), ("100.00−", 100), ("120.00", 130), ("200.00−", 200),
+                ("220.00", 230), ("300.00−", 300), ("320.00", 330))
+    blank_leeks = line(("Dambulla", 0), ("(DEC)", 45), ("90.00−", 101), ("95.00", 131),
+                       ("280.00−", 299), ("290.00", 329))
+    parse_grid([header, full, blank_leeks], "wholesale", rep)
+    got = {(p.market, p.commodity): (p.low, p.high) for p in rep.prices}
+    assert got[("Kandy", "Leeks")] == (200, 220)
+    assert got[("Dambulla", "Tomato")] == (280, 290)
+    assert ("Dambulla", "Leeks") not in got
+
+
+def test_farmgate_column():
+    rep = WeeklyReport()
+    parse_farmgate_column([
+        line("Carrot"),
+        line("N'Eliya", "560.00−", "580.00", "571.00"),
+        line("Welimada", "−"),
+        line("Short", "Grain"),
+        line("Ampara", "110.00−", "115.00", "113.00"),
+    ], rep)
+    assert [(p.market, p.commodity, p.price_type, p.low, p.high) for p in rep.prices] == [
+        ("Nuwara Eliya", "Carrot", "farmgate", 560, 580)]
+
+
+def test_listing_takes_english_links_and_ignores_comments():
+    page = """<tr><td>2026-11-20</td><td>2026-11-26</td>
+    <td><a href="assets/pdf/food_price/weekly/eng/2026/Final English Bulletin - week 47.pdf">
+    x</a></td>
+    <td><a href="assets/pdf/food_price/weekly/sin/2026/s.pdf">x</a></td></tr>
+    <!-- <tr><td></td><td></td><td><a href="assets/pdf/food_price/weekly/eng/2026/old.pdf">x</a>
+    </td></tr> -->"""
+    (b,) = parse_weekly_listing(page)
+    assert b.start == dt.date(2026, 11, 20)
+    assert b.url.endswith("Final%20English%20Bulletin%20-%20week%2047.pdf")
+    assert b.cache_name == "2026/Final English Bulletin - week 47.pdf"
