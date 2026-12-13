@@ -135,6 +135,50 @@ def backfill_harti(
     typer.echo(f"done: {counts}")
 
 
+@app.command("backfill-harti-daily")
+def backfill_harti_daily(
+    from_: str = typer.Option("2015-01-01", "--from"),
+    to: str = typer.Option("today", "--to"),
+    reparse: bool = typer.Option(False, help="Parse days that are already stored again"),
+) -> None:
+    """Download + parse HARTI daily per-market vegetable prices. Cached files are reused."""
+    from sqlalchemy import select
+
+    from govi.db import get_session
+    from govi.harti.fetch import Refused, download
+    from govi.harti.ingest import DAILY_SOURCE, ingest_daily
+    from govi.harti.listing import DAILY_PAGE, parse_daily_listing
+    from govi.http import PoliteClient
+    from govi.models import SourceDocument
+    start, end = _date(from_), _date(to)
+    # slower than usual: the server stopped answering after ~1,000 files at 1 request/s
+    client = PoliteClient(min_interval=3.0, timeout=90)
+    page = client.get(DAILY_PAGE)
+    page.raise_for_status()
+    counts: dict[str, int] = {}
+    errors_in_row = 0
+    with get_session() as s:
+        done = set(s.scalars(select(SourceDocument.url).where(
+            SourceDocument.source == DAILY_SOURCE, SourceDocument.status == "ok")))
+        for b in parse_daily_listing(page.text):  # oldest first
+            if not start <= b.start <= end or (b.url in done and not reparse):
+                continue
+            try:
+                got, path = download(b, client, "daily")
+            except Refused as e:
+                typer.echo(f"Stopping: {e}", err=True)
+                raise typer.Exit(2) from e
+            st = ingest_daily(s, b, path) if path else got
+            counts[st] = counts.get(st, 0) + 1
+            log.info("%s %s", b.start, st)
+            errors_in_row = errors_in_row + 1 if st == "fetch_error" else 0
+            if errors_in_row >= MAX_CONSECUTIVE_ERRORS:
+                typer.echo("Stopping: repeated fetch errors. Re-run later to resume.", err=True)
+                break
+    client.close()
+    typer.echo(f"done: {counts}")
+
+
 def _snapshot_dambulla(s, day: dt.date, client) -> str:
     from govi.dambulla.snapshot import LOOKBACK_DAYS, snapshot_missing
     res = snapshot_missing(s, day, client)

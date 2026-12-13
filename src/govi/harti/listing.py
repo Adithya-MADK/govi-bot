@@ -54,3 +54,34 @@ def parse_weekly_listing(page: str) -> list[Bulletin]:
         url = BASE + quote(html.unescape(link.group(1)).strip(), safe="/%()")
         out.setdefault(url, Bulletin(url, _iso(cells[0]), _iso(cells[1])))
     return list(out.values())
+
+
+_YMD = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})")
+_DMY = re.compile(r"(\d{1,2})-(\d{1,2})-(\d{4})")
+
+
+def name_date(filename: str) -> dt.date | None:
+    """Bulletin date from 'daily_29-06-2015.pdf' or '... (2026.12.11).pdf'."""
+    try:
+        if m := _YMD.search(filename):
+            return dt.date(int(m[1]), int(m[2]), int(m[3]))
+        if m := _DMY.search(filename):
+            return dt.date(int(m[3]), int(m[2]), int(m[1]))
+    except ValueError:
+        return None
+    return None
+
+
+def parse_daily_listing(page: str) -> list[Bulletin]:
+    """Daily bulletins, oldest first. Dates come from file names; undated links are dropped."""
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+    out: dict[str, Bulletin] = {}
+    for href in _HREF.findall(page):
+        if "/daily/eng/" not in href:
+            continue
+        path = html.unescape(href).strip()
+        day = name_date(path.split("/")[-1])
+        if day:
+            url = BASE + quote(path, safe="/%()")
+            out.setdefault(url, Bulletin(url, day, day))
+    return sorted(out.values(), key=lambda b: b.start)

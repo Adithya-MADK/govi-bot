@@ -1,7 +1,8 @@
 import datetime as dt
 
 from govi.cbsl.parsers.base import W
-from govi.harti.listing import parse_weekly_listing
+from govi.harti.daily import DailyReport, header_markets, parse_table
+from govi.harti.listing import name_date, parse_weekly_listing
 from govi.harti.weekly import (
     WeeklyReport,
     header_columns,
@@ -91,3 +92,31 @@ def test_listing_takes_english_links_and_ignores_comments():
     assert b.start == dt.date(2026, 11, 20)
     assert b.url.endswith("Final%20English%20Bulletin%20-%20week%2047.pdf")
     assert b.cache_name == "2026/Final English Bulletin - week 47.pdf"
+
+
+def test_daily_header_splits_glued_names_and_rejects_unknown_ones():
+    assert header_markets("Variety Petha Kandy NorochcholeThambuththegamaKappetipola") == [
+        "Pettah", "Kandy", "Norochchole", "Thambuththegama", "Keppetipola"]
+    assert header_markets("Variety Pettah Atlantis") is None
+
+
+def test_daily_table_uses_column_dates_and_keeps_varieties_apart():
+    rep = DailyReport()
+    parse_table([
+        line("13.12.2026", "12.12.2026"),
+        line("Variety", "Kandy", "Meegoda"),
+        line(("Cabbage", 0), ("(N'Eliya)", 45), ("100-", 100), ("120", 130), ("90-", 200),
+             ("95", 230)),
+        line(("Cabbage", 0), ("(Kandy)", 45), ("-", 115), ("80-", 200), ("85", 230)),
+        line(("Eggplant", 0), ("60-", 100), ("70", 130), ("-", 215)),
+    ], dt.date(2026, 12, 13), rep)
+    got = {(p.market, p.commodity, p.variety): (p.date.day, p.low) for p in rep.prices}
+    assert got == {
+        ("Kandy", "Cabbage", "N'Eliya"): (13, 100), ("Meegoda", "Cabbage", "N'Eliya"): (12, 90),
+        ("Meegoda", "Cabbage", "Kandy"): (12, 80), ("Kandy", "Elabatu", ""): (13, 60)}
+
+
+def test_daily_bulletin_date_from_file_name():
+    assert name_date("daily_29-06-2015.pdf") == dt.date(2015, 6, 29)
+    assert name_date("Vegetables Wholesale Prices (2026.12.06).pdf") == dt.date(2026, 12, 6)
+    assert name_date("notes.pdf") is None

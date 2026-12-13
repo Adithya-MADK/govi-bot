@@ -76,7 +76,7 @@ commodities:
   - {name: Turmeric,    category: vegetable, aliases: []}
   - {name: Winged Bean, category: vegetable, aliases: []}
   - {name: Long Beans,  category: vegetable, aliases: ["Yard - Long Beans", "Yard-Long Beans"]}
-  - {name: Ash Plantain, category: vegetable, aliases: []}
+  - {name: Ash Plantain, category: vegetable, aliases: ["Ash Plantains"]}
   - {name: Ambarella,   category: fruit, aliases: []}
   - {name: Athugowa,    category: leafy, aliases: []}
   - {name: Curry Leaves, category: leafy, aliases: []}
@@ -126,3 +126,6 @@ commodities:
   - {name: Red Onion, category: other, aliases: []}
   - {name: Big Onion, category: other, aliases: []}
   - {name: Potato, category: other, aliases: []}
+  - {name: Elabatu, category: vegetable, aliases: []}
+  - {name: Gingelly, category: other, aliases: []}
+  - {name: Black Gram, category: other, aliases: []}
