@@ -5,7 +5,12 @@ description = "Govi Bot - data foundation for a Sri Lankan farmer price assistan
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "holidays>=0.110",
     "httpx>=0.29.0",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
     "pdfplumber>=0.11.11",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
@@ -42,3 +47,4 @@ dev = [
 
 [tool.ruff.lint.per-file-ignores]
 "src/govi/reports/data_report.py" = ["E501", "UP031"]
+"src/govi/forecast/review.py" = ["E501"]
