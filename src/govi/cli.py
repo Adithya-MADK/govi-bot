@@ -264,30 +264,58 @@ def data_review(out_dir: str = typer.Option("docs", "--out", help="Folder for re
     typer.echo(f"wrote {out / 'data_review.md'}")
 
 
+def _load_forecast_inputs(lag: int):
+    from govi.db import get_session
+    from govi.forecast.backtest import prepare
+    from govi.forecast.data import load_panel, load_weather
+    with get_session() as s:
+        panel, weather = load_panel(s), load_weather(s)
+    return panel, *prepare(panel, weather, lag)
+
+
 @app.command("backtest")
 def backtest(
     dev: bool = typer.Option(False, "--dev", help="Score 2022-2024 (for tuning) instead of 2025+"),
     lag: int = typer.Option(1, help="Days until prices are published (day D known on D+lag)"),
+    ablation: bool = typer.Option(False, help="Also score the model without each feature group"),
     out_dir: str = typer.Option("reports", "--out", help="Folder for the summary CSVs"),
 ) -> None:
-    """Walk-forward backtest of the baselines (and later the model) with no look-ahead."""
+    """Walk-forward backtest of the baselines and the model, with no look-ahead."""
     import pandas as pd
 
-    from govi.db import get_session
     from govi.forecast.backtest import evaluate, write_reports
-    from govi.forecast.data import TEST_START, load_panel
+    from govi.forecast.data import TEST_START
     from govi.forecast.splits import DEV_END, DEV_START
-    with get_session() as s:
-        panel = load_panel(s)
+    panel, ex, X = _load_forecast_inputs(lag)
     start, end = (DEV_START, DEV_END) if dev else (TEST_START, panel["date"].max())
-    preds = evaluate(panel, start, end, lag)
+    preds, imp = evaluate(panel, ex, X, start, end, lag, ablation)
     name = f"backtest_{'dev' if dev else 'test'}_lag{lag}"
     tables = write_reports(preds, out_dir, name)
+    imp.groupby("feature")["gain"].mean().sort_values(ascending=False) \
+        .to_csv(Path(out_dir) / f"{name}_importance.csv", float_format="%.1f")
     preds.to_csv(Path("data") / f"{name}_predictions.csv.gz", index=False)
+    cols = ["h", "method", "n", "mae", "mape", "direction_acc", "coverage50", "coverage80",
+            "coverage90", "width_pct90", "interval_score_pct90"]
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         typer.echo(f"{start.date()} to {end.date()}, lag {lag} day(s), {len(preds):,} predictions")
-        typer.echo(tables["overall"].round(2).to_string(index=False))
+        typer.echo(tables["overall"][cols].round(2).to_string(index=False))
     typer.echo(f"tables in {out_dir}/{name}_*.csv")
+
+
+@app.command("tune")
+def tune(lag: int = typer.Option(1, help="Days until prices are published"),
+         out_dir: str = typer.Option("reports", "--out")) -> None:
+    """Compare model sizes and conformal schemes on the 2022-24 dev period only."""
+    import pandas as pd
+
+    from govi.forecast.backtest import write_reports
+    from govi.forecast.tune import tune as run_tune
+    _, ex, X = _load_forecast_inputs(lag)
+    tables = write_reports(run_tune(ex, X, lag), out_dir, f"tune_dev_lag{lag}")
+    cols = ["h", "method", "mape", "coverage50", "coverage80", "coverage90", "width_pct90",
+            "interval_score_pct90"]
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        typer.echo(tables["overall"][cols].round(2).to_string(index=False))
 
 
 @app.command("compare")

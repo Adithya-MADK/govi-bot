@@ -4,7 +4,7 @@ import pytest
 
 from govi.forecast.backtest import run_baselines
 from govi.forecast.examples import build_examples
-from govi.forecast.intervals import conformal_quantile, empirical_interval, lookup_quantile
+from govi.forecast.intervals import conformal_quantile, empirical_bands, lookup_quantile
 from govi.forecast.metrics import metrics
 from govi.forecast.splits import walk_forward
 from tests.forecast_helpers import random_panel
@@ -15,8 +15,8 @@ def test_metrics_on_a_hand_computed_example():
         "p0":    [100, 100, 100, 100],
         "y":     [110, 90, 100, 120],
         "point": [105, 105, 95, 100],
-        "lo":    [100, 95, 90, 90],
-        "hi":    [120, 115, 110, 110],
+        "lo90":  [100, 95, 90, 90],
+        "hi90":  [120, 115, 110, 110],
     })
     m = metrics(d)
     assert m["mae"] == pytest.approx((5 + 15 + 5 + 20) / 4)
@@ -24,11 +24,12 @@ def test_metrics_on_a_hand_computed_example():
     # moved: rows 0, 1, 3; called a move: rows 0, 1 (row 3 predicts no change)
     assert m["direction_calls"] == pytest.approx(100 * 2 / 3)
     assert m["direction_acc"] == pytest.approx(50.0)      # row 0 right (up), row 1 wrong
-    assert m["coverage"] == pytest.approx(50.0)           # rows 0 and 2 inside
-    assert m["width"] == pytest.approx(20.0)
+    assert m["coverage90"] == pytest.approx(50.0)         # rows 0 and 2 inside
+    assert m["width90"] == pytest.approx(20.0)
     # interval score: width + 20 * miss; misses 5 (row 1) and 10 (row 3)
     scores = np.array([20, 20 + 20 * 5, 20, 20 + 20 * 10]) / np.array([110, 90, 100, 120])
-    assert m["interval_score_pct"] == pytest.approx(100 * scores.mean())
+    assert m["interval_score_pct90"] == pytest.approx(100 * scores.mean())
+    assert "coverage50" not in m                          # only levels that are present
 
 
 def test_naive_has_no_direction_accuracy():
@@ -57,16 +58,19 @@ def test_lookup_falls_back_from_series_to_crop_to_horizon():
     assert q.tolist()[2] == 1.0
 
 
-def test_empirical_interval_covers_about_90_percent_of_new_data():
+def test_empirical_bands_cover_about_the_stated_share_of_new_data():
     rng = np.random.default_rng(1)
     def frame(n):
         return pd.DataFrame({"commodity": "A", "variety": "", "market": "m", "h": 1,
                              "y": 100 * np.exp(rng.normal(0, 0.1, n))})
     hist, new = frame(2000), frame(20000)
-    lo, hi = empirical_interval(hist, pd.Series(100.0, index=hist.index), new,
-                                pd.Series(100.0, index=new.index))
-    cover = ((new["y"] >= lo) & (new["y"] <= hi)).mean()
-    assert 0.88 <= cover <= 0.92
+    b = empirical_bands(hist, pd.Series(100.0, index=hist.index), new,
+                        pd.Series(100.0, index=new.index))
+    for c in (50, 80, 90):
+        cover = 100 * ((new["y"] >= b[f"lo{c}"]) & (new["y"] <= b[f"hi{c}"])).mean()
+        assert c - 2.5 <= cover <= c + 2.5, (c, cover)
+        assert (b[f"hi{c}"] - b[f"lo{c}"] > 0).all()
+    assert (b["hi50"] < b["hi80"]).all() and (b["hi80"] < b["hi90"]).all()
 
 
 def test_baseline_intervals_ignore_labels_not_yet_published():
@@ -79,5 +83,5 @@ def test_baseline_intervals_ignore_labels_not_yet_published():
     ex2 = ex.assign(y=ex["y"].where(~unknown, ex["y"] * 3))
     b = run_baselines(ex2, panel, folds[:1])
     first = a[a["fold"] == folds[0].test_start].reset_index(drop=True)
-    pd.testing.assert_series_equal(first["lo"], b["lo"].reset_index(drop=True))
-    pd.testing.assert_series_equal(first["hi"], b["hi"].reset_index(drop=True))
+    cols = ["lo50", "hi50", "lo80", "hi80", "lo90", "hi90"]
+    pd.testing.assert_frame_equal(first[cols], b[cols].reset_index(drop=True))
