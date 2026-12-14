@@ -27,3 +27,11 @@ def random_panel(n_days=900, seed=0, markets=("Dambulla", "Meegoda"), crops=("Ca
     df = pd.DataFrame(rows, columns=["date", "market", "commodity", "variety", "mid"])
     df["lo"], df["hi"] = df["mid"], df["mid"]
     return df
+
+
+def random_weather(n_days=900, seed=0, locations=("Nuwara Eliya", "Dambulla Area")):
+    rng = np.random.default_rng(seed)
+    t0 = pd.Timestamp("2021-10-01")
+    rows = [(loc, t0 + pd.Timedelta(days=d), float(rng.gamma(0.5, 10)), 25.0)
+            for loc in locations for d in range(n_days + 120)]
+    return pd.DataFrame(rows, columns=["location", "date", "rain_mm", "temp_mean_c"])
