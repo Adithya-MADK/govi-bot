@@ -23,6 +23,7 @@ from govi.forecast.examples import build_examples
 from govi.forecast.features import GROUPS, build_features, columns
 from govi.forecast.intervals import empirical_bands
 from govi.forecast.metrics import summarize
+from govi.forecast.results import ablation_table, skill_table
 from govi.forecast.splits import Fold, walk_forward
 
 KEY = [*SERIES, "issue_date", "h", "target_date"]
@@ -117,11 +118,17 @@ def evaluate(panel: pd.DataFrame, ex: pd.DataFrame, X: pd.DataFrame, start: pd.T
 
 def write_reports(preds: pd.DataFrame, out_dir: str | Path, name: str
                   ) -> dict[str, pd.DataFrame]:
-    """Summary tables: overall by horizon and method, and per crop."""
+    """Summary tables: overall by horizon and method, per crop, and (when the model and
+    ablations are present) skill per crop and the ablation."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     tables = {"overall": summarize(preds, ["h", "method"]),
               "by_crop": summarize(preds, ["commodity", "variety", "h", "method"])}
+    methods = set(preds["method"])
+    if {"lgbm", "naive", "history_spread"} <= methods:
+        tables["skill"] = skill_table(preds)
+    if any(m.startswith("lgbm-no-") for m in methods):
+        tables["ablation"] = ablation_table(preds)
     for k, t in tables.items():
         t.to_csv(out / f"{name}_{k}.csv", index=False, float_format="%.3f")
     return tables
