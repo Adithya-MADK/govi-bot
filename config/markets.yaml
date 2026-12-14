@@ -6,3 +6,44 @@ markets:
   - {name: Marandagahamula, kind: economic_centre,  district: Gampaha,    lat: 7.1450, lon: 79.9980, aliases: [Marandagahamula Market, Maradagahamula]}
   - {name: Peliyagoda,      kind: fish,             district: Gampaha,    lat: 6.9610, lon: 79.8780, aliases: [Peliyagoda Fish Market]}
   - {name: Negombo,         kind: fish,             district: Gampaha,    lat: 7.2086, lon: 79.8358, aliases: [Negombo Fish Market]}
+  # HARTI weekly bulletin locations. No coordinates yet.
+  - {name: Nuwara Eliya, kind: harti_location, aliases: [Nuwaraeliya, "N'Eliya"]}
+  - {name: Keppetipola, kind: economic_centre, aliases: [Keppetipola DEC, Kappetipola, Keppatipola]}
+  - {name: Meegoda, kind: economic_centre, aliases: [Meegoda DEC]}
+  - {name: Norochchole, kind: economic_centre, aliases: [Norochchole DEC]}
+  - {name: Thambuththegama, kind: economic_centre, aliases: [Thambuththegama DEC, Tambuttegama, Thambuttegama, Tambuththegama]}
+  - {name: Colombo, kind: harti_location, aliases: []}
+  - {name: Kandy, kind: harti_location, aliases: []}
+  - {name: Hambantota, kind: harti_location, aliases: [Hambanthota]}
+  - {name: Jaffna, kind: harti_location, aliases: []}
+  - {name: Bandarawela, kind: harti_location, aliases: []}
+  - {name: Veyangoda, kind: harti_location, aliases: []}
+  - {name: Moneragala, kind: harti_location, aliases: []}
+  - {name: Tissamaharama, kind: harti_location, aliases: []}
+  - {name: Gampaha, kind: harti_location, aliases: []}
+  - {name: Kurunegala, kind: harti_location, aliases: []}
+  - {name: Nikaweratiya, kind: harti_location, aliases: [Nikaweeratiya]}
+  - {name: Anuradhapura, kind: harti_location, aliases: ["A'pura"]}
+  - {name: Polonnaruwa, kind: harti_location, aliases: ["P'naruwa"]}
+  - {name: Kalutara, kind: harti_location, aliases: [Kaluthara]}
+  - {name: Badulla, kind: harti_location, aliases: []}
+  - {name: Kegalle, kind: harti_location, aliases: []}
+  - {name: Ampara, kind: harti_location, aliases: []}
+  - {name: Dehiattakandiya, kind: harti_location, aliases: []}
+  - {name: Puttalam, kind: harti_location, aliases: []}
+  - {name: Rathnapura, kind: harti_location, aliases: [Ratnapura]}
+  - {name: Matara, kind: harti_location, aliases: []}
+  - {name: Galle, kind: harti_location, aliases: []}
+  - {name: Embilipitiya, kind: harti_location, aliases: []}
+  - {name: Vavuniya, kind: harti_location, aliases: []}
+  - {name: Mannar, kind: harti_location, aliases: []}
+  - {name: Killinochchi, kind: harti_location, aliases: [Kilinochchi]}
+  - {name: Mullaitivu, kind: harti_location, aliases: [Mullattivu, Mullaittivu]}
+  - {name: Batticaloa, kind: harti_location, aliases: []}
+  - {name: Trincomalee, kind: harti_location, aliases: [Tricomalee]}
+  - {name: Hanguranketha, kind: harti_location, aliases: []}
+  - {name: Galenbindunuwewa, kind: harti_location, aliases: []}
+  - {name: Matale, kind: harti_location, aliases: []}
+  - {name: Divulapitiya, kind: harti_location, aliases: []}
+  - {name: Welimada, kind: harti_location, aliases: []}
+  - {name: Kalawewa, kind: harti_location, aliases: []}

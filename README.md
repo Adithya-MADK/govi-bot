@@ -35,22 +35,22 @@ The report format has changed over the years, so there are parsers for four layo
 
 ### Dambulla daily snapshots
 
-Records the minimum and maximum price per product from the Dambulla Dedicated Economic Centre (DEC). Product names are matched to the same commodity list as the CBSL data. Snapshots only build up on the days the job is run.
+Records the minimum and maximum price per product from the Dambulla Dedicated Economic Centre (DEC). Product names are matched to the same commodity list as the CBSL data. Each run fetches every published market day from the last 10 days that is not stored yet, under its market date, so non-trading days and missed runs lose nothing. Gaps older than 10 days are not filled.
 
 ### Weather
 
 Stores daily rainfall and temperature (maximum, minimum, mean) from Open-Meteo for ten growing areas: Nuwara Eliya, Welimada, Bandarawela, Thambuttegama, Anuradhapura, Galewela, Puttalam, Embilipitiya, Mahiyanganaya and Hanguranketha. It covers history and a 7-day forecast. The list is in [config/locations.yaml](config/locations.yaml).
 
-### HARTI findings
+### HARTI bulletins
 
-We looked at the market information published by HARTI (Hector Kobbekaduwa Agrarian Research and Training Institute). **No HARTI data is collected yet.**
+HARTI (Hector Kobbekaduwa Agrarian Research and Training Institute) publishes a weekly bulletin with min-max prices for many more crops and markets than CBSL. Govi Bot downloads the English bulletins from 2015 and reads three tables: wholesale vegetables by market, retail vegetables by market, and farmgate prices by producing area.
 
-- Daily, weekly and monthly bulletins are available, as PDF only. No API, Excel download or HTML price table was found on the pages read.
-- HARTI covers many more vegetables (40+) than CBSL does, and collects from many producing areas.
-- The vegetable table checked in the monthly bulletin gives a price range and average, not a price per market.
-- The daily bulletins have not been read. They decide whether per-market prices are available, so they are the next thing to check.
+- Weeks with a table that has no readable title or column headings (seen in 2016 retail pages) are stored without that table.
+- Rice, fruit, fish and meat tables are not read yet.
 
-Full notes, including URL patterns, are in [docs/harti_investigation.md](docs/harti_investigation.md).
+The daily bulletins give wholesale vegetable prices per market (6 markets in 2015, 10 by 2024). Govi Bot reads that table only, using the date printed above each market's column. Where the sheet splits a crop (for example N'Eliya and Kandy cabbage), the split is kept in `range_prices.variety`.
+
+Notes are in [docs/harti_investigation.md](docs/harti_investigation.md).
 
 ## Data model
 
@@ -65,6 +65,9 @@ erDiagram
     source_documents |o--o{ prices : "parsed from"
     source_documents ||--o| report_summaries : "summary of"
     commodities |o--o{ dambulla_snapshots : "matched to"
+    commodities ||--o{ range_prices : ""
+    markets ||--o{ range_prices : ""
+    source_documents ||--o{ range_prices : "parsed from"
 ```
 
 | Table | One row per | Main columns |
@@ -73,15 +76,16 @@ erDiagram
 | `commodity_aliases` | spelling of a commodity | `alias`, `commodity_id` |
 | `markets` | market | `name`, `kind`, `district`, `latitude`, `longitude` |
 | `market_aliases` | spelling of a market | `alias`, `market_id` |
-| `source_documents` | CBSL date attempted | `url`, `sha256`, `layout_version`, `status`, `error` |
+| `source_documents` | CBSL date or HARTI week attempted | `url`, `sha256`, `layout_version`, `status`, `error` |
 | `prices` | date, commodity, market, price type, source | `price`, `unit`, `price_type` (wholesale or retail) |
+| `range_prices` | period, commodity, variety, market, price type, source | `min_price`, `max_price`, `price_type` (wholesale, retail or farmgate) |
 | `report_summaries` | parsed report with summary text | `report_date`, `text` |
 | `unmapped_names` | name that matched no alias | `kind`, `raw_name`, `occurrences` |
 | `weather_daily` | location and date | `rain_mm`, `temp_max_c`, `temp_min_c`, `temp_mean_c`, `is_forecast` |
 | `dambulla_snapshots` | date and DEC product | `min_price`, `max_price`, `unit`, `commodity_id`, `raw` |
 
 - Prices are in Sri Lankan rupees per `unit` (kg, litre, nut or each).
-- `prices` currently holds CBSL data only. Dambulla snapshots have their own table because they are a min-max range.
+- `prices` currently holds CBSL data only. Dambulla snapshots and HARTI prices (`range_prices`) are min-max ranges, so they have their own tables.
 - `source_documents.status` is `ok`, `not_found`, `parse_failed` or `fetch_error`.
 - The commodity and market lists are in [config/](config/). Aliases are where Sinhala and Tamil names can be added later.
 
@@ -113,6 +117,12 @@ uv run govi seed              # load commodities and markets
 # CBSL history. Resumable; a full run from 2017 takes an hour or more.
 uv run govi backfill-cbsl --from 2017-01-01
 
+# HARTI weekly bulletins from 2015. About 500 large PDFs; takes a few hours.
+uv run govi backfill-harti
+
+# HARTI daily per-market prices. About 3,100 PDFs; takes several hours.
+uv run govi backfill-harti-daily
+
 # Weather history
 uv run govi backfill-weather --from 2017-01-01
 
@@ -136,6 +146,7 @@ Run `uv run govi --help` for all commands.
 
 - Run `update-daily` after CBSL has published the day's report. If it runs earlier, the date is recorded as `not_found`, and `backfill-cbsl` will skip it from then on.
 - `backfill-cbsl` also skips `parse_failed` dates, so fixing a parser does not reprocess them automatically.
+- `update-daily` does not collect HARTI bulletins. Run the HARTI backfill commands to pick up new ones.
 - The backfill stops after five fetch errors in a row, in case the site is blocking requests. Run it again later to resume.
 
 ### Development
@@ -154,7 +165,7 @@ uv run ruff check
 | Then | **Best-market advice**: where to sell, using prices and market locations | Planned |
 | Later | **Sinhala and Tamil bot** that farmers can ask in their own language | Planned |
 
-Adding HARTI data would widen the commodity coverage for these phases, depending on what its daily bulletins contain.
+HARTI's daily bulletins give these phases day-by-day prices for more markets.
 
 ## Data sources and credits
 
@@ -163,7 +174,9 @@ Adding HARTI data would widen the commodity coverage for these phases, depending
 | [Central Bank of Sri Lanka (CBSL)](https://www.cbsl.gov.lk/) | Daily price reports (PDF, English) | Collected |
 | [Dambulla Dedicated Economic Centre](https://dambulladec.com/) | Daily min/max prices from its public API | Collected |
 | [Open-Meteo](https://open-meteo.com/) | Historical and forecast weather. [Weather data by Open-Meteo.com](https://open-meteo.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Collected |
-| [HARTI](https://www.harti.gov.lk/) | Market information bulletins | Investigated only |
+| [HARTI](https://www.harti.gov.lk/) | Weekly and Daily Food Commodities Bulletins (PDF, English) | Collected |
+
+HARTI price data comes from the Weekly and Daily Food Commodities Bulletins of the Hector Kobbekaduwa Agrarian Research and Training Institute, Sri Lanka. Credit HARTI wherever these prices are shown.
 
 The price data belongs to its publishers. Check each source's terms before redistributing data or using it commercially; Open-Meteo's free API is for non-commercial use.
 

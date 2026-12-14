@@ -2,6 +2,7 @@ import datetime as dt
 
 import pytest
 
+from govi.dambulla import snapshot
 from govi.dambulla.source import parse_records
 from govi.normalise import match_commodity
 
@@ -55,3 +56,31 @@ def test_parse_records_skips_incomplete_rows():
     recs = parse_records(data, dt.date(2026, 12, 11))
     assert [(r.product_id, r.name, r.min_price, r.max_price) for r in recs] == [
         (4, "Beans", 500.0, 650.0)]
+
+
+def _run(monkeypatch, have, published):
+    """published: day -> records, None for a source failure; other days are empty."""
+    asked = []
+
+    def fetch(day, client):
+        asked.append(day.day)
+        return published.get(day.day, [])
+
+    monkeypatch.setattr(snapshot, "stored_dates", lambda s, since: have)
+    monkeypatch.setattr(snapshot, "fetch_day", fetch)
+    monkeypatch.setattr(snapshot, "store_records", lambda s, day, recs: len(recs))
+    return snapshot.snapshot_missing(None, dt.date(2026, 12, 13), None), asked
+
+
+def test_snapshot_fills_missed_days_and_skips_stored_ones(monkeypatch):
+    have = {dt.date(2026, 12, 11)}
+    result, asked = _run(monkeypatch, have, {10: ["a", "b"], 8: ["c"]})
+    assert result.stored == {dt.date(2026, 12, 10): 2, dt.date(2026, 12, 8): 1}
+    assert not result.failed
+    assert asked == [13, 12, 10, 9, 8, 7, 6, 5, 4]  # 10 days back, stored date not requested
+
+
+def test_snapshot_stops_when_the_source_fails(monkeypatch):
+    result, asked = _run(monkeypatch, set(), {12: None, 11: ["a"]})
+    assert result.failed and result.stored == {}
+    assert asked == [13, 12]
