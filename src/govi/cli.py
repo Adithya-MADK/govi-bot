@@ -264,6 +264,32 @@ def data_review(out_dir: str = typer.Option("docs", "--out", help="Folder for re
     typer.echo(f"wrote {out / 'data_review.md'}")
 
 
+@app.command("backtest")
+def backtest(
+    dev: bool = typer.Option(False, "--dev", help="Score 2022-2024 (for tuning) instead of 2025+"),
+    lag: int = typer.Option(1, help="Days until prices are published (day D known on D+lag)"),
+    out_dir: str = typer.Option("reports", "--out", help="Folder for the summary CSVs"),
+) -> None:
+    """Walk-forward backtest of the baselines (and later the model) with no look-ahead."""
+    import pandas as pd
+
+    from govi.db import get_session
+    from govi.forecast.backtest import evaluate, write_reports
+    from govi.forecast.data import TEST_START, load_panel
+    from govi.forecast.splits import DEV_END, DEV_START
+    with get_session() as s:
+        panel = load_panel(s)
+    start, end = (DEV_START, DEV_END) if dev else (TEST_START, panel["date"].max())
+    preds = evaluate(panel, start, end, lag)
+    name = f"backtest_{'dev' if dev else 'test'}_lag{lag}"
+    tables = write_reports(preds, out_dir, name)
+    preds.to_csv(Path("data") / f"{name}_predictions.csv.gz", index=False)
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        typer.echo(f"{start.date()} to {end.date()}, lag {lag} day(s), {len(preds):,} predictions")
+        typer.echo(tables["overall"].round(2).to_string(index=False))
+    typer.echo(f"tables in {out_dir}/{name}_*.csv")
+
+
 @app.command("compare")
 def compare(pdf: Path, date: str) -> None:
     """Print raw PDF lines next to the parsed rows (for manual spot-checks)."""

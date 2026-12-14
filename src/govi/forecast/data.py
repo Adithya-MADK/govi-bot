@@ -64,6 +64,11 @@ VARIETY_RENAME = {("Brinjal", "Other"): "", ("Bitter Gourd", "Other"): ""}
 # so the same rule can be applied on the day of a prediction.
 MAX_RANGE_RATIO = 3.0
 
+# Final, untouched test period. Everything before it is for building and tuning.
+TEST_START = pd.Timestamp("2025-01-01")
+# A series is modelled if it has enough history to learn from and enough test days to judge it.
+MIN_TRAIN_OBS, MIN_TEST_OBS = 500, 150
+
 
 def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     """Apply the series merges and drop implausible rows. Returns (panel, counts of changes)."""
@@ -80,6 +85,15 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     stats["dropped_duplicate_after_merge"] = len(df) - len(out)
     stats["rows_out"] = len(out)
     return out, stats
+
+
+def modelable_series(panel: pd.DataFrame) -> pd.DataFrame:
+    """The (commodity, variety, market) series that pass the data-review rule."""
+    before = panel[panel["date"] < TEST_START].groupby(SERIES).size()
+    after = panel[panel["date"] >= TEST_START].groupby(SERIES).size()
+    n = pd.concat({"before": before, "after": after}, axis=1).fillna(0)
+    ok = n[(n["before"] >= MIN_TRAIN_OBS) & (n["after"] >= MIN_TEST_OBS)]
+    return ok.reset_index()[SERIES]
 
 
 def load_panel(s: Session) -> pd.DataFrame:

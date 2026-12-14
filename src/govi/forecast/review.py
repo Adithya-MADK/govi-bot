@@ -13,10 +13,17 @@ import numpy as np
 import pandas as pd
 
 from govi.forecast import plots
-from govi.forecast.data import MAX_RANGE_RATIO, SERIES, clean, market_calendar
+from govi.forecast.data import (
+    MAX_RANGE_RATIO,
+    MIN_TEST_OBS,
+    MIN_TRAIN_OBS,
+    SERIES,
+    TEST_START,
+    clean,
+    market_calendar,
+    modelable_series,
+)
 
-TEST_START = pd.Timestamp("2025-01-01")
-MIN_TRAIN_OBS, MIN_TEST_OBS = 500, 150
 MAX_GAP_DAYS = 5  # consecutive observations further apart than this are not a "daily" change
 
 
@@ -53,8 +60,11 @@ def series_table(panel: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
     t["mean_abs_daily_change_pct"] = daily.groupby(SERIES)["dlog"].apply(
         lambda x: 100 * x.abs().mean())
     t["unchanged_days_pct"] = daily.groupby(SERIES)["dlog"].apply(lambda x: 100 * (x == 0).mean())
-    t["modelable"] = (t["obs_pre_2025"] >= MIN_TRAIN_OBS) & (t["obs_test"] >= MIN_TEST_OBS)
-    return t.reset_index()
+    t = t.reset_index()
+    ok = modelable_series(panel).assign(modelable=True)
+    t = t.merge(ok, on=SERIES, how="left")
+    t["modelable"] = t["modelable"].eq(True)
+    return t
 
 
 def lead_lag(panel: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
