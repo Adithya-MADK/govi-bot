@@ -50,10 +50,15 @@ def lookup_quantile(hist: pd.DataFrame, values: pd.Series, query: pd.DataFrame, 
 
 def bands(hist: pd.DataFrame, errors: pd.Series, query: pd.DataFrame, point: pd.Series,
           levels=SERIES_LEVELS, coverages=LEVELS) -> pd.DataFrame:
-    """lo{c}/hi{c} columns around `point` for each coverage c, from past log errors."""
+    """lo{c}/hi{c} columns around `point` for each coverage c, from past log errors.
+
+    coverages: the levels c to produce, or a dict {c: level actually used} when the level is
+    being adjusted (adaptive conformal), e.g. {90: 91.3}.
+    """
+    used = coverages if isinstance(coverages, dict) else {c: c for c in coverages}
     out = {}
-    for c in coverages:
-        a = (100 - c) / 200
+    for c, eff in used.items():
+        a = (100 - eff) / 200
         out[f"lo{c}"] = point * np.exp(lookup_quantile(hist, errors, query, a, levels=levels))
         out[f"hi{c}"] = point * np.exp(lookup_quantile(hist, errors, query, 1 - a, levels=levels))
     return pd.DataFrame(out, index=query.index)

@@ -79,6 +79,9 @@ def test_rainfall_sums_end_at_the_cutoff(data):
 
 
 def test_model_forecasts_ignore_labels_not_yet_published(data):
+    """Scramble every label not yet published when the fold starts: the fold's point forecasts
+    and the first issue day's ranges must not change. Later days may use labels published since,
+    so their ranges do change."""
     panel, weather, ex, X = data
     folds = walk_forward(pd.Timestamp("2023-07-01"), pd.Timestamp("2023-09-30"), lag_days=1)
     kw = {"params": {"min_data_in_leaf": 20, "num_threads": 1, "deterministic": True},
@@ -87,5 +90,9 @@ def test_model_forecasts_ignore_labels_not_yet_published(data):
     unknown = ex["target_date"] > folds[0].known_until
     ex2 = ex.assign(y=ex["y"].where(~unknown, ex["y"] * 4))
     b, _ = run_model(ex2, X, folds, **kw)
-    cols = ["point", "lo50", "hi50", "lo80", "hi80", "lo90", "hi90"]
-    pd.testing.assert_frame_equal(a[cols], b[cols])
+    pd.testing.assert_series_equal(a["point"], b["point"])
+    day1 = (a["issue_date"] == a["issue_date"].min()).to_numpy()
+    assert day1.sum() > 0 and a["issue_date"].min() == folds[0].test_start
+    cols = ["lo50", "hi50", "lo80", "hi80", "lo90", "hi90"]
+    pd.testing.assert_frame_equal(a.loc[day1, cols], b.loc[day1, cols])
+    assert not a.loc[~day1, cols].equals(b.loc[~day1, cols])   # later days do learn

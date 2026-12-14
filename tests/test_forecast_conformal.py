@@ -48,3 +48,28 @@ def test_vol_bins_use_each_crops_own_terciles_and_put_missing_in_the_middle():
     q_vol = pd.Series([6.0, 6.0, np.nan, 1.0])
     _, qb = vol_bins(cal, cal_vol, q, q_vol)
     assert qb.tolist() == [2, 0, 1, 1]   # high for A, low for B, missing and unknown crop -> mid
+
+
+def _drifting_track(seed=0, n_days=700, per_day=12):
+    """Forecast errors whose spread grows steadily from 5% to 30% over the period."""
+    rng = np.random.default_rng(seed)
+    days = pd.date_range("2022-01-01", periods=n_days)
+    issue = np.repeat(days, per_day)
+    sd = np.repeat(np.linspace(0.05, 0.30, n_days), per_day)
+    return pd.DataFrame({"commodity": "A", "variety": "", "market": "m", "h": 1,
+                         "issue_date": issue, "target_date": issue + pd.Timedelta(days=1),
+                         "point": 100.0, "y": 100 * np.exp(rng.normal(0, sd)), "vol": np.nan})
+
+
+def test_adaptive_conformal_keeps_coverage_when_volatility_keeps_rising():
+    from govi.forecast.conformal import track_record_bands
+    track = _drifting_track()
+    q = (track["issue_date"] >= "2023-01-01").to_numpy()
+    cov = {}
+    for adaptive in (False, True):
+        b = track_record_bands(track, q, lag_days=1, adaptive=adaptive)
+        r = track[q].join(b)
+        cov[adaptive] = 100 * ((r["y"] >= r["lo90"]) & (r["y"] <= r["hi90"])).mean()
+    assert cov[False] < 85                 # a year-old pool of errors lags behind the drift
+    assert abs(cov[True] - 90) < abs(cov[False] - 90) / 2
+    assert 87 <= cov[True] <= 92

@@ -28,8 +28,15 @@ PARAMS = {
     "seed": 7,
 }
 N_ROUNDS = 400
-# settings used by `govi backtest` and `govi train`; chosen with `govi tune` on 2022-24 only
-CHOSEN: dict = {"params": {}, "rounds": N_ROUNDS, "schemes": ("crop_vol",)}
+# Settings used by `govi backtest` and `govi train`, chosen on the 2022-24 dev period only
+# (`govi tune` and reports/tune_dev_lag1_*.csv):
+# - size: 31/63/127 leaves all within 0.15 points of MAPE; 63 leaves x 400 rounds was best or tied.
+# - ranges: per crop x horizon x volatility level. One global pool left the worst crop's 90% range
+#   covering 64-78%; per crop alone under-covered wild spells (85% at h=1).
+# - calibration on the model's own track record, refreshed weekly, with adaptive conformal
+#   inference: without it, 7-day coverage drifted down to 87% in 2024; with it, 89.6-90.2% each
+#   year, for 90% ranges about 3 points wider.
+CHOSEN: dict = {"params": {}, "rounds": N_ROUNDS, "schemes": ("crop_vol",), "adaptive": True}
 
 
 def target(ex: pd.DataFrame) -> np.ndarray:

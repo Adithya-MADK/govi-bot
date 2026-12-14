@@ -85,3 +85,29 @@ def test_baseline_intervals_ignore_labels_not_yet_published():
     first = a[a["fold"] == folds[0].test_start].reset_index(drop=True)
     cols = ["lo50", "hi50", "lo80", "hi80", "lo90", "hi90"]
     pd.testing.assert_frame_equal(first[cols], b[cols].reset_index(drop=True))
+
+
+def _preds(rng, n_days, model_scale):
+    """Naive errors are random; the model's are the same errors shuffled and scaled."""
+    days = pd.date_range("2025-01-01", periods=n_days)
+    naive_e = rng.normal(0, 0.10, n_days)
+    errs = {"lgbm": rng.permutation(naive_e) * model_scale, "naive": naive_e,
+            "history_spread": naive_e}
+    rows = []
+    for method, e in errs.items():
+        rows.append(pd.DataFrame({"commodity": "A", "variety": "", "market": "m", "h": 1,
+                                  "issue_date": days, "y": 100.0, "p0": 100.0,
+                                  "point": 100 * np.exp(e), "method": method,
+                                  "lo90": 80.0, "hi90": 120.0}))
+    return pd.concat(rows, ignore_index=True)
+
+
+def test_skill_is_the_share_of_naive_error_removed_with_a_bootstrap_ci():
+    from govi.forecast.results import skill_table
+    t = skill_table(_preds(np.random.default_rng(0), 365, 0.5))
+    r = t.iloc[0]
+    assert 0.45 < r["skill"] < 0.55
+    assert r["skill_lo"] < r["skill"] < r["skill_hi"]
+    assert r["verdict"] == "clear gain"
+    same = skill_table(_preds(np.random.default_rng(1), 365, 1.0)).iloc[0]
+    assert same["skill_lo"] < 0 < same["skill_hi"] and same["verdict"] == "no reliable gain"

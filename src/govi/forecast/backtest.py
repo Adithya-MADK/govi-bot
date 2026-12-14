@@ -17,7 +17,7 @@ import pandas as pd
 
 from govi.forecast import model as gbm
 from govi.forecast.baselines import POINT_BASELINES, point_forecasts
-from govi.forecast.conformal import VOL_COL, mondrian_bands
+from govi.forecast.conformal import VOL_COL, track_record_bands
 from govi.forecast.data import SERIES, modelable_series
 from govi.forecast.examples import build_examples
 from govi.forecast.features import GROUPS, build_features, columns
@@ -26,6 +26,9 @@ from govi.forecast.metrics import summarize
 from govi.forecast.splits import Fold, walk_forward
 
 KEY = [*SERIES, "issue_date", "h", "target_date"]
+# months of earlier folds whose forecasts seed the track record used for the first ranges
+WARMUP_MONTHS = 12
+ACI_WARMUP_MONTHS = 6
 
 
 def run_baselines(ex: pd.DataFrame, panel: pd.DataFrame, folds: list[Fold]) -> pd.DataFrame:
@@ -49,35 +52,46 @@ def run_baselines(ex: pd.DataFrame, panel: pd.DataFrame, folds: list[Fold]) -> p
 
 def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = "lgbm",
               drop: tuple[str, ...] = (), params: dict | None = None,
-              rounds: int = gbm.N_ROUNDS, schemes: tuple[str, ...] = ("crop_vol",)
-              ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Walk-forward predictions of the LightGBM model with Mondrian-conformal ranges.
+              rounds: int = gbm.N_ROUNDS, schemes: tuple[str, ...] = ("crop_vol",),
+              adaptive: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Walk-forward predictions of the LightGBM model with ranges from its own track record.
 
-    Per fold, two fits:
-    - a calibration model on `train` rows; its errors on the `cal` window set the range widths;
-    - a final model on every `known` row; it makes the test forecasts.
-    Returns (predictions, feature importance per fold). With several schemes, each is a method
-    named "name[scheme]".
+    1. For every fold, plus WARMUP_MONTHS of earlier folds, fit on every row known at the fold
+       start and forecast the fold's rows. These are genuine out-of-sample forecasts.
+    2. Each week, the ranges come from the errors of those forecasts whose actual price was
+       already published (Mondrian conformal), with the level nudged by adaptive conformal
+       inference (see conformal.track_record_bands).
+    Returns (predictions for the requested folds, feature importance per fold). With several
+    schemes, each is a method named "name[scheme]".
     """
     cols = columns(X, drop)
-    out, imp = [], []
-    for f in folds:
-        tr, ca, kn, te = f.train(ex), f.cal(ex), f.known(ex), f.test(ex)
+    lag = folds[0].lag_days
+    warm = walk_forward(folds[0].test_start - pd.DateOffset(months=WARMUP_MONTHS),
+                        folds[0].test_start - pd.Timedelta(days=1), lag)
+    pts, imp = [], []
+    for f in [*warm, *folds]:
+        kn, te = f.known(ex), f.test(ex)
         if not te.any():
             continue
-        m_cal = gbm.fit(X.loc[tr, cols], gbm.target(ex[tr]), params, rounds)
-        cal_point = ex.loc[ca, "p0"] * np.exp(gbm.predict(m_cal, X.loc[ca, cols]))
         m = gbm.fit(X.loc[kn, cols], gbm.target(ex[kn]), params, rounds)
-        point = ex.loc[te, "p0"] * np.exp(gbm.predict(m, X.loc[te, cols]))
+        pts.append(ex.loc[te, [*KEY, "p0", "y"]].assign(
+            point=ex.loc[te, "p0"] * np.exp(gbm.predict(m, X.loc[te, cols])),
+            vol=X.loc[te, VOL_COL], fold=f.test_start))
         imp.append(pd.DataFrame({"feature": m.feature_name(), "fold": f.test_start,
                                  "gain": m.feature_importance("gain")}))
-        for sch in schemes:
-            b = mondrian_bands(ex[ca], cal_point, X.loc[ca, VOL_COL], ex[te], point,
-                               X.loc[te, VOL_COL], sch)
-            label = name if len(schemes) == 1 else f"{name}[{sch}]"
-            out.append(ex.loc[te, [*KEY, "p0", "y"]].join(b)
-                       .assign(method=label, point=point, fold=f.test_start))
-    return pd.concat(out, ignore_index=True), pd.concat(imp, ignore_index=True)
+    track = pd.concat(pts, ignore_index=True)
+    is_test = (track["issue_date"] >= folds[0].test_start).to_numpy()
+    # ranges are also issued over the last ACI_WARMUP_MONTHS of warm-up, so the adaptive level
+    # has settled by the first scored day
+    banded = (track["issue_date"] >= folds[0].test_start
+              - pd.DateOffset(months=ACI_WARMUP_MONTHS)).to_numpy()
+    out = []
+    for sch in schemes:
+        b = track_record_bands(track, banded, lag, sch, adaptive=adaptive)
+        label = name if len(schemes) == 1 else f"{name}[{sch}]"
+        out.append(track[is_test].drop(columns="vol").join(b, how="left").assign(method=label))
+    imp = pd.concat(imp, ignore_index=True)
+    return pd.concat(out, ignore_index=True), imp[imp["fold"] >= folds[0].test_start]
 
 
 def prepare(panel: pd.DataFrame, weather: pd.DataFrame, lag_days: int
