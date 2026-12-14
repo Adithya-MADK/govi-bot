@@ -251,6 +251,19 @@ def data_report(from_: str = typer.Option(None, "--from"), to: str = typer.Optio
         typer.echo(build(s, _date(from_) if from_ else None, _date(to) if to else None))
 
 
+@app.command("data-review")
+def data_review(out_dir: str = typer.Option("docs", "--out", help="Folder for report and charts")):
+    """Step 1 data review of the HARTI daily panel: writes data_review.md and charts."""
+    out = Path(out_dir)
+    from govi.db import get_session
+    from govi.forecast.data import load_raw, load_weather
+    from govi.forecast.review import build
+    with get_session() as s:
+        raw, weather = load_raw(s), load_weather(s)
+    (out / "data_review.md").write_text(build(raw, weather, out), encoding="utf-8")
+    typer.echo(f"wrote {out / 'data_review.md'}")
+
+
 @app.command("compare")
 def compare(pdf: Path, date: str) -> None:
     """Print raw PDF lines next to the parsed rows (for manual spot-checks)."""
