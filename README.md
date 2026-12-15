@@ -2,7 +2,7 @@
 
 A price assistant for Sri Lankan farmers, built in stages. *Govi* (ගොවි) means farmer in Sinhala.
 
-The project is in **Phase 0: the data foundation**. It collects, parses and stores price and weather data. It does not yet predict prices, give advice or chat.
+The project is in **Phase 1: price forecasts**. Phase 0 collects, parses and stores price and weather data. Phase 1 forecasts HARTI wholesale prices 1 and 7 market days ahead, with calibrated 50/80/90% ranges. It does not yet give advice or chat.
 
 ## The problem
 
@@ -156,12 +156,111 @@ uv run pytest
 uv run ruff check
 ```
 
+## Phase 1: price forecasts
+
+For each crop and market in HARTI's daily bulletin, Govi Bot forecasts the wholesale mid price ((min + max) / 2) for the next 1 and 7 market days. Each forecast has three ranges: 50% ("likely"), 80% and 90%. A 90% range should contain the actual price 90% of the time.
+
+```sh
+uv run govi train                                            # fit on all prices, save to models/
+uv run govi predict --crop Carrot --market Dambulla          # today's forecast, saved to the database
+uv run govi predict --date 2026-12-12 --crop potato --market Pettah --variety "N'Eliya"
+```
+
+```text
+Potato (Local) (N'Eliya) at Peliyagoda: last price Rs 455 on 2026-12-11
+  Sun 2026-12-13 (+1 market day): Rs 455  50%: 438-473  80%: 419-495  90%: 406-515  [stable / low model confidence; point: last price, range: history spread]
+  Sat 2026-12-19 (+7 market days): Rs 448  50%: 442-485  80%: 425-526  90%: 407-553  [model; point: model, range: model]
+```
+
+### How it works
+
+- **Data.** HARTI daily wholesale prices, 2015 to December 2026. The forecasts cover 227 crop × market series (30 crops, 10 markets) that have enough history. Pettah is merged into Peliyagoda, where Colombo's market moved. See [docs/data_review.md](docs/data_review.md).
+- **Publication lag.** A bulletin for day D is assumed to be available on D + 1. So a forecast issued on day T only uses prices up to T − 1, and every score below includes that delay.
+- **Model.** One LightGBM model for all crops and markets. It predicts the log change from the last known price, so a Rs 60 radish and a Rs 1,500 bean are on the same scale. Its inputs are:
+  - the series' own recent price moves;
+  - the same crop's prices in other markets;
+  - the day of week and season, plus Sri Lankan holidays (Avurudu, Christmas, Poya days);
+  - lagged rainfall in 10 growing areas.
+- **Ranges.** Split conformal prediction on the model's own track record. Each week, the ranges are set from the percentiles of the model's recent errors on forecasts whose actual prices are already published. This is done separately per crop × horizon × volatility level (Mondrian conformal), so volatile crops get wide ranges and calm ones narrow ranges. Adaptive conformal inference then nudges the level each week if recent ranges missed too often or too rarely.
+- **Per-crop choice.** For crops where the model showed no reliable gain over "tomorrow = today" in 2022-24, the bot gives the last price with a range from the series' historical price changes. It marks these forecasts **stable / low model confidence**.
+- **Evaluation.** Walk-forward backtest with quarterly refits, scored only on forecasts the model was not trained on:
+  - all settings were chosen on 2022-24;
+  - 2025-01-01 to 2026-12-11 was scored once, at the end;
+  - predictions are stored in the `predictions` table (run `backtest_test_lag1`).
+
+### Results on the 2025-26 test period
+
+262,045 forecasts. "Avg miss" is the mean absolute percentage error. Width is the average 90% range width as a % of the price (so "±21%" means a range about 42% wide).
+
+| | 1 day: avg miss | 1 day: up/down right | 1 day: 90% coverage | 1 day: 90% width | 7 days: avg miss | 7 days: up/down right | 7 days: 90% coverage | 7 days: 90% width |
+|---|---|---|---|---|---|---|---|---|
+| **Govi Bot (per-crop choice)** | **9.56%** | 68.1% | 90.7% | ±22% | **17.08%** | 68.4% | 90.3% | ±39% |
+| Model everywhere | 9.47% | 68.0% | 90.3% | ±21% | 16.90% | 68.4% | 90.0% | ±38% |
+| Last price (naive) | 10.32% | – | 91.5% | ±26% | 19.45% | – | 90.8% | ±47% |
+| Last price + history-spread range | 10.32% | – | 90.8% | ±24% | 19.45% | – | 90.7% | ±45% |
+| 7-day average | 13.60% | 55.4% | 90.9% | ±32% | 21.40% | 53.9% | 90.3% | ±50% |
+| Same weekday last week | 17.79% | 54.5% | 90.8% | ±43% | 24.91% | 53.0% | 90.4% | ±60% |
+
+- **Coverage holds per crop, not only on average.** The model's 90% range covered 88.6-93.5% for every crop at 1 day, and 86.4-92.6% at 7 days. The lowest was Big Onion (Local) at 7 days. Its 50% and 80% ranges covered 50.2% and 80.3% overall at 1 day, and 49.9% and 79.8% at 7 days.
+- **The per-crop choice cost a little on the test period.** Average miss is 0.09 points worse at 1 day and 0.18 points worse at 7 days than using the model everywhere. Most crops that showed no gain on 2022-24 had a small gain in 2025-26. The fallback ranges were also wider than needed: 92.7% coverage at 1 day and 93.9% at 7 days for the "stable" forecasts. The choice was made on dev, so this is the honest price of not tuning on the test period.
+- **Leakage checks** (`govi leakage-check`):
+  - With the training labels shuffled, the model loses its edge: 10.36% avg miss vs naive 10.32% at 1 day, up/down right 49.9% (a coin flip), and no crop shows a gain.
+  - Rebuilding the features from data with everything after the cutoff deleted gives identical values on 8 dates from 2016 to 2026.
+
+**Which crops are predictable** (skill = 1 − model error / naive error, with a 95% block-bootstrap confidence interval; [reports/backtest_test_lag1_skill.csv](reports/backtest_test_lag1_skill.csv)):
+
+| Horizon | Clear gain (CI ≥ 5%) | Small gain | No reliable gain over naive |
+|---|---|---|---|
+| 1 day | 14 crops; best: Leeks +17%, Carrot +14%, Beans +12% | 11 | 8: Manioc, Potato (Local, N'Eliya), Potato (Local, Welimada), Potato (Imported), Big Onion (Local), Ash Plantain, Drumstick, Banana (Sour) |
+| 7 days | 19 crops; best: Lime +23%, Bitter Gourd +22%, Knolkhol +22% | 7 | 7: Big Onion (Local), Big Onion (Imported), Pumpkin, Tomato, Cabbage (N'Eliya), Banana (Sour), Papaw |
+
+The stable, storable crops (potatoes, onions, manioc) barely move from day to day, so the last price is hard to beat. Tomato moves a lot but unpredictably: even the model misses by 32% on average at 7 days.
+
+**Dev and test verdicts disagree for 15 of 66 crop × horizon pairs** ([reports/verdicts_dev_vs_test_lag1.csv](reports/verdicts_dev_vs_test_lag1.csv)). Most of these are crops whose confidence interval sits close to zero in both periods:
+
+| Horizon | Gain on 2022-24, none on 2025-26 (bot uses the model) | None on 2022-24, gain on 2025-26 (bot uses the last price) |
+|---|---|---|
+| 1 day | Ash Plantain, Drumstick, Potato (Imported) | Big Onion (Imported), Cabbage (Kandy), Cabbage (N'Eliya), Lime, Papaw, Sweet Potato |
+| 7 days | Big Onion (Local), Cabbage (N'Eliya), Pumpkin, Tomato | Lime, Manioc |
+
+From 2022-24, the bot uses the last price for 11 crops at 1 day and 5 at 7 days ([reports/policy_lag1.csv](reports/policy_lag1.csv)). Papaw uses the history-spread range at both horizons. On dev, there was no crop where the model's point was better but its range was worse.
+
+**What each input adds** (increase in avg miss when the group is removed, test period):
+
+| Removed | 1 day | 7 days |
+|---|---|---|
+| Other markets' prices | +0.68 | +0.59 |
+| Weather (rainfall) | +0.02, nothing | +0.59 |
+| Own price history | +0.17 | +0.16 |
+| Calendar and holidays | +0.03 | +0.16 |
+
+Prices in other markets are the most useful input. Weather adds nothing to 1-day forecasts but helps at 7 days. Some of that may be rainfall acting as a sign of the season and year rather than a direct supply effect.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `govi data-review` | Data review report and charts (docs/data_review.md) |
+| `govi backtest [--dev] [--ablation]` | Walk-forward backtest; writes reports/backtest_*.csv |
+| `govi tune` | Compare model sizes and range schemes on 2022-24 only |
+| `govi leakage-check` | Scrambled-label and deleted-future-data checks |
+| `govi policy` | Choose model or last price per crop from dev; score the choice on test |
+| `govi store-backtest` | Save backtest predictions to the `predictions` table |
+| `govi train [--until DATE]` | Fit the final model and its track record; save to models/ |
+| `govi predict --crop C --market M [--date D]` | Forecast for the next 1 and 7 market days; saved as `live` |
+
+### Limitations
+
+- **Retraining.** The ranges are calibrated on the track record saved at training time. Retrain weekly so they stay current. `predict` warns when the model is more than two weeks old.
+- **Future market days.** Market days after the newest data are projected from the weekdays the market usually trades.
+- **Historical dates.** A forecast for a past date uses the current model. For an honest check of a past date, train with `--until`.
+
 ## Roadmap
 
 | Phase | Goal | Status |
 |---|---|---|
-| 0 | Data foundation: CBSL, Dambulla, weather, HARTI investigation | **Current** |
-| Next | **Price prediction** from price history, weather and the reasons given in report summaries | Planned |
+| 0 | Data foundation: CBSL, Dambulla, weather, HARTI investigation | Done |
+| 1 | **Price prediction**: 1- and 7-day forecasts with calibrated ranges, honest backtest | **Current** |
 | Then | **Best-market advice**: where to sell, using prices and market locations | Planned |
 | Later | **Sinhala and Tamil bot** that farmers can ask in their own language | Planned |
 
