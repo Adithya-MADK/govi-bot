@@ -19,19 +19,19 @@ Radish,,1,model,model,model,small gain,0.048,0.026,66.147,74.773
 Potato (Imported),,1,model,model,model,small gain,0.044,0.000,34.039,39.431
 Ash Plantain,,1,model,model,model,small gain,0.043,0.021,36.621,43.482
 Elabatu,,1,model,model,model,small gain,0.043,0.014,48.025,58.142
-Cabbage,Kandy,1,naive,history_spread,stable / low model confidence,no reliable gain,0.042,-0.004,69.955,77.965
+Cabbage,Kandy,1,naive,naive_conformal,stable / low model confidence,no reliable gain,0.042,-0.004,69.955,77.965
 Pumpkin,,1,model,model,model,small gain,0.040,0.010,51.460,60.083
 Drumstick,,1,model,model,model,small gain,0.033,0.006,80.670,92.058
-Cabbage,N'Eliya,1,naive,history_spread,stable / low model confidence,no reliable gain,0.033,-0.010,57.703,65.842
-Lime,,1,naive,history_spread,stable / low model confidence,no reliable gain,0.028,-0.043,60.716,72.051
-Big Onion (Local),,1,naive,history_spread,stable / low model confidence,no reliable gain,0.026,-0.031,35.320,34.615
-Papaw,,1,naive,history_spread,stable / low model confidence,no reliable gain,0.012,-0.026,67.196,63.805
-Sweet Potato,,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.013,-0.054,43.089,48.588
-Potato (Local),N'Eliya,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.019,-0.065,26.446,30.099
-Banana (Sour),,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.019,-0.065,60.076,62.868
-Potato (Local),Welimada,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.024,-0.071,32.496,35.469
-Manioc,,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.050,-0.079,43.157,51.611
-Big Onion (Imported),,1,naive,history_spread,stable / low model confidence,no reliable gain,-0.069,-0.216,45.106,51.040
+Cabbage,N'Eliya,1,naive,naive_conformal,stable / low model confidence,no reliable gain,0.033,-0.010,57.703,65.842
+Lime,,1,naive,naive_conformal,stable / low model confidence,no reliable gain,0.028,-0.043,60.716,72.051
+Big Onion (Local),,1,naive,naive_conformal,stable / low model confidence,no reliable gain,0.026,-0.031,35.320,34.615
+Papaw,,1,naive,naive_conformal,stable / low model confidence,no reliable gain,0.012,-0.026,67.196,63.805
+Sweet Potato,,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.013,-0.054,43.089,48.588
+Potato (Local),N'Eliya,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.019,-0.065,26.446,30.099
+Banana (Sour),,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.019,-0.065,60.076,62.868
+Potato (Local),Welimada,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.024,-0.071,32.496,35.469
+Manioc,,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.050,-0.079,43.157,51.611
+Big Onion (Imported),,1,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.069,-0.216,45.106,51.040
 Bitter Gourd,,7,model,model,model,clear gain,0.252,0.186,72.997,96.924
 Knolkhol,,7,model,model,model,clear gain,0.245,0.199,83.703,117.171
 Beetroot,N'Eliya,7,model,model,model,clear gain,0.217,0.142,78.578,103.753
@@ -48,7 +48,7 @@ Beans,,7,model,model,model,clear gain,0.139,0.083,134.601,162.439
 Long Beans,,7,model,model,model,clear gain,0.136,0.083,118.832,134.855
 Ladies Fingers,,7,model,model,model,clear gain,0.134,0.077,110.939,123.259
 Cucumber,,7,model,model,model,clear gain,0.133,0.095,120.218,142.404
-Lime,,7,naive,history_spread,stable / low model confidence,no reliable gain,0.129,-0.006,107.778,135.646
+Lime,,7,naive,naive_conformal,stable / low model confidence,no reliable gain,0.129,-0.006,107.778,135.646
 Carrot,,7,model,model,model,clear gain,0.126,0.062,103.561,121.517
 Elabatu,,7,model,model,model,small gain,0.112,0.042,80.681,98.801
 Capsicum,,7,model,model,model,small gain,0.106,0.016,83.655,104.215
@@ -61,7 +61,7 @@ Tomato,,7,model,model,model,small gain,0.070,0.025,192.179,221.083
 Ash Plantain,,7,model,model,model,small gain,0.068,0.025,48.176,55.815
 Sweet Potato,,7,model,model,model,small gain,0.067,0.005,62.872,67.428
 Potato (Imported),,7,model,model,model,small gain,0.065,0.016,64.975,70.437
-Papaw,,7,naive,history_spread,stable / low model confidence,no reliable gain,0.033,-0.046,121.629,110.660
-Banana (Sour),,7,naive,history_spread,stable / low model confidence,no reliable gain,0.024,-0.026,89.054,90.960
-Manioc,,7,naive,history_spread,stable / low model confidence,no reliable gain,0.003,-0.025,56.714,65.860
-Big Onion (Imported),,7,naive,history_spread,stable / low model confidence,no reliable gain,-0.097,-0.289,108.634,98.418
+Papaw,,7,naive,naive_conformal,stable / low model confidence,no reliable gain,0.033,-0.046,121.629,110.660
+Banana (Sour),,7,naive,naive_conformal,stable / low model confidence,no reliable gain,0.024,-0.026,89.054,90.960
+Manioc,,7,naive,naive_conformal,stable / low model confidence,no reliable gain,0.003,-0.025,56.714,65.860
+Big Onion (Imported),,7,naive,naive_conformal,stable / low model confidence,no reliable gain,-0.097,-0.289,108.634,98.418
