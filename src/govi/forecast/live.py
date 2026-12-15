@@ -9,8 +9,8 @@
 
 `forecast` (govi predict): for an issue date D, with prices known up to D - lag, give the next 1
 and 7 market days' point and 50/80/90% ranges. The per-crop policy (chosen on 2022-24 dev
-results) decides whether that comes from the model or from the last price and the history-spread
-range.
+results) decides whether that comes from the model or from the last price with its own
+calibrated range (same conformal step, on the last price's recent errors).
 """
 
 from __future__ import annotations
@@ -31,8 +31,7 @@ from govi.forecast.conformal import VOL_COL, aci_state, effective_levels, mondri
 from govi.forecast.data import SERIES, modelable_series
 from govi.forecast.examples import HORIZONS, MAX_AGE_DAYS, MAX_TARGET_GAP, build_examples
 from govi.forecast.features import build_features, columns
-from govi.forecast.intervals import empirical_bands
-from govi.forecast.policy import BAND_COLS, NOT_MODELLED, lookup
+from govi.forecast.policy import BAND_COLS, FALLBACK_RANGE, NOT_MODELLED, lookup
 from govi.forecast.splits import walk_forward
 
 MODELS_DIR = Path("models")
@@ -40,6 +39,11 @@ TRACK_MONTHS = 18   # 12 months of calibration errors + 6 months to settle the a
 ACI_MONTHS = 6
 STALE_DAYS = 14     # warn when the model is older than this at the issue date
 SCHEME = gbm.CHOSEN["schemes"][0]
+
+
+def naive_track(track: pd.DataFrame) -> pd.DataFrame:
+    """The track record of the last-price forecast over the same rows: point = p0."""
+    return track.assign(point=track["p0"])
 
 
 def version_name(until: pd.Timestamp, lag_days: int) -> str:
@@ -68,6 +72,7 @@ def train(panel: pd.DataFrame, weather: pd.DataFrame, policy: pd.DataFrame, lag_
     track = track[track["target_date"] <= until]
     replay = (track["issue_date"] > until - pd.DateOffset(months=ACI_MONTHS)).to_numpy()
     shift = aci_state(track, replay, lag_days, until, SCHEME)
+    shift_naive = aci_state(naive_track(track), replay, lag_days, until, SCHEME)
 
     version = version_name(until, lag_days)
     d = Path(out_dir) / version
@@ -84,6 +89,8 @@ def train(panel: pd.DataFrame, weather: pd.DataFrame, policy: pd.DataFrame, lag_
         "rounds": rounds, "scheme": SCHEME, "track_rows": len(track),
         "aci_shift": [{"h": int(h), "level": int(c), "shift_pp": round(s, 3)}
                       for (h, c), s in sorted(shift.items())],
+        "aci_shift_naive": [{"h": int(h), "level": int(c), "shift_pp": round(s, 3)}
+                            for (h, c), s in sorted(shift_naive.items())],
     }
     (d / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (Path(out_dir) / "LATEST").write_text(version, encoding="utf-8")
@@ -107,6 +114,10 @@ class Saved:
     @property
     def shift(self) -> dict[tuple[int, int], float]:
         return {(r["h"], r["level"]): r["shift_pp"] for r in self.manifest["aci_shift"]}
+
+    @property
+    def shift_naive(self) -> dict[tuple[int, int], float]:
+        return {(r["h"], r["level"]): r["shift_pp"] for r in self.manifest["aci_shift_naive"]}
 
 
 def load(version: str | None = None, models_dir: Path = MODELS_DIR) -> Saved:
@@ -199,20 +210,20 @@ def forecast(saved: Saved, panel: pd.DataFrame, weather: pd.DataFrame, issue: pd
                        coverages=effective_levels(saved.shift, h))
         for h, q in ex.groupby("h")]).loc[ex.index]
 
-    # history-spread ranges: the series' past h-step price changes, all published by the cutoff
-    crops = ex[["commodity", "variety"]].drop_duplicates()
-    past = build_examples(p, p.merge(crops, on=["commodity", "variety"])[SERIES]
-                          .drop_duplicates(), horizons=horizons, lag_days=lag)
-    past = past[past["target_date"] <= cutoff]
-    spread_b = empirical_bands(past, past["p0"], ex, ex["p0"])
+    # fallback ranges: the same conformal step on the last price's own recent errors
+    nh = naive_track(hist)
+    naive_b = pd.concat([
+        mondrian_bands(nh, nh["point"], nh["vol"], q, q["p0"], q["vol"], SCHEME,
+                       coverages=effective_levels(saved.shift_naive, h))
+        for h, q in ex.groupby("h")]).loc[ex.index]
 
     known_series = set(map(tuple, saved.series[SERIES].to_numpy()))
     out = []
     for i, r in ex.iterrows():
         pol = lookup(saved.policy, r["commodity"], r["variety"], int(r["h"]))
         if (r["commodity"], r["variety"], r["market"]) not in known_series:
-            pol = {"point": "naive", "range": "history_spread", "confidence": NOT_MODELLED}
-        b = model_b.loc[i] if pol["range"] == "model" else spread_b.loc[i]
+            pol = {"point": "naive", "range": FALLBACK_RANGE, "confidence": NOT_MODELLED}
+        b = model_b.loc[i] if pol["range"] == "model" else naive_b.loc[i]
         out.append({**{k: r[k] for k in [*KEY, "cutoff", "info_date", "p0", "y", "gap_ok"]},
                     "point": r["model_point"] if pol["point"] == "model" else r["p0"],
                     **{c: b[c] for c in BAND_COLS},

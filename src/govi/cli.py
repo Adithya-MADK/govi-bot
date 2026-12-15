@@ -345,6 +345,23 @@ def _read_predictions(name: str):
     return p
 
 
+def _with_naive_conformal(name: str, lag: int):
+    """A backtest's predictions, adding the calibrated last-price ranges if the file predates
+    them (no model is refit; the file is updated)."""
+    import pandas as pd
+
+    from govi.forecast.backtest import NAIVE_CONFORMAL, run_naive_conformal
+    from govi.forecast.splits import walk_forward
+    preds = _read_predictions(name)
+    if NAIVE_CONFORMAL in set(preds["method"]):
+        return preds
+    _, ex, X = _load_forecast_inputs(lag)
+    folds = walk_forward(preds["fold"].min(), preds["issue_date"].max(), lag)
+    preds = pd.concat([preds, run_naive_conformal(ex, X, folds)], ignore_index=True)
+    preds.to_csv(Path("data") / f"{name}_predictions.csv.gz", index=False)
+    return preds
+
+
 @app.command("policy")
 def policy_cmd(lag: int = typer.Option(1, help="Days until prices are published"),
                out_dir: str = typer.Option("reports", "--out")) -> None:
@@ -361,8 +378,8 @@ def policy_cmd(lag: int = typer.Option(1, help="Days until prices are published"
     pol = choose_policy(dev)
     pol.to_csv(out / f"policy_lag{lag}.csv", index=False, float_format="%.3f")
     name = f"backtest_test_lag{lag}"
-    preds = _read_predictions(name)
-    preds = preds[preds["method"].isin(["lgbm", "naive", "history_spread"])]
+    preds = _with_naive_conformal(name, lag)
+    preds = preds[preds["method"].isin(["lgbm", "naive", "history_spread", "naive_conformal"])]
     govi = apply_policy(preds, pol)
     allp = pd.concat([preds, govi], ignore_index=True)
     overall = summarize(allp, ["h", "method"])
@@ -388,19 +405,47 @@ def policy_cmd(lag: int = typer.Option(1, help="Days until prices are published"
                                               "verdict_test"]].to_string(index=False))
 
 
+@app.command("charts")
+def charts_cmd(lag: int = typer.Option(1, help="Days until prices are published"),
+               reports: str = typer.Option("reports", "--reports"),
+               out_dir: str = typer.Option("docs/img", "--out")) -> None:
+    """README result charts from the 2025+ test backtest (run `govi policy` first)."""
+    import pandas as pd
+
+    from govi.forecast import charts
+    from govi.forecast.policy import apply_policy
+    r = Path(reports)
+    read = lambda f: pd.read_csv(r / f, keep_default_na=False, na_values=[""])  # noqa: E731
+    pol = read(f"policy_lag{lag}.csv")
+    pol["variety"] = pol["variety"].fillna("")
+    preds = _with_naive_conformal(f"backtest_test_lag{lag}", lag)
+    govi = apply_policy(preds, pol)
+    out = Path(out_dir)
+    sk = read(f"policy_test_lag{lag}_skill.csv")
+    sk["variety"] = sk["variety"].fillna("")
+    sk = sk.merge(pol[["commodity", "variety", "h", "confidence"]],
+                  on=["commodity", "variety", "h"])
+    model_skill = read(f"backtest_test_lag{lag}_skill.csv")
+    model_skill["variety"] = model_skill["variety"].fillna("")
+    for p in (charts.fan_chart(govi, "Carrot", "Dambulla", out / "forecast_fan_carrot.png"),
+              charts.coverage_width_chart(sk, out / "coverage_width_by_crop.png"),
+              charts.skill_chart(model_skill, out / "skill_by_crop.png")):
+        typer.echo(f"wrote {p}")
+
+
 @app.command("store-backtest")
 def store_backtest(lag: int = typer.Option(1, help="Days until prices are published"),
                    dev: bool = typer.Option(False, "--dev"),
                    out_dir: str = typer.Option("reports", "--out")) -> None:
-    """Save a backtest's predictions (govi, lgbm, naive, history_spread) in the database."""
+    """Save a backtest's predictions (govi, lgbm, naive, naive_conformal, history_spread)."""
     import pandas as pd
 
     from govi.db import get_session
     from govi.forecast.policy import apply_policy
     from govi.forecast.store import store
     name = f"backtest_{'dev' if dev else 'test'}_lag{lag}"
-    preds = _read_predictions(name)
-    preds = preds[preds["method"].isin(["lgbm", "naive", "history_spread"])]
+    preds = _with_naive_conformal(name, lag)
+    preds = preds[preds["method"].isin(["lgbm", "naive", "history_spread", "naive_conformal"])]
     pol = pd.read_csv(Path(out_dir) / f"policy_lag{lag}.csv", keep_default_na=False)
     allp = pd.concat([preds, apply_policy(preds, pol)], ignore_index=True)
     with get_session() as s:
@@ -469,7 +514,7 @@ def predict_cmd(
         typer.echo(f"\n{label}: last price Rs {r0['p0']:,.0f} on {r0['info_date']:%Y-%m-%d}")
         for r in g.itertuples():
             src = "model" if r.point_source == "model" else "last price"
-            rng = "model" if r.range_source == "model" else "history spread"
+            rng = "model" if r.range_source == "model" else "last price's recent errors"
             actual = "" if pd.isna(r.y) else f"  actual Rs {r.y:,.0f}"
             gap = "" if r.gap_ok else "  (long gap: market closed days)"
             typer.echo(f"  {r.target_date:%a %Y-%m-%d} (+{r.h} market day{'s' if r.h > 1 else ''}):"

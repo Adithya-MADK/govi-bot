@@ -33,9 +33,9 @@ def test_policy_falls_back_where_dev_shows_no_gain():
     assert tuple(p.loc[("Carrot", 1), ["point", "range", "confidence"]]) == \
         ("model", "model", MODEL_CONFIDENCE)
     assert tuple(p.loc[("Beans", 1), ["point", "range", "confidence"]]) == \
-        ("naive", "history_spread", LOW_CONFIDENCE)
+        ("naive", "naive_conformal", LOW_CONFIDENCE)
     # a gain on the point but a worse interval score: model point, history-spread range
-    assert tuple(p.loc[("Beans", 7), ["point", "range"]]) == ("model", "history_spread")
+    assert tuple(p.loc[("Beans", 7), ["point", "range"]]) == ("model", "naive_conformal")
 
 
 def test_apply_policy_takes_each_part_from_the_chosen_method():
@@ -48,7 +48,7 @@ def test_apply_policy_takes_each_part_from_the_chosen_method():
     preds = pd.concat([
         pd.DataFrame({**key, "point": [105.0, 52.0], **bands(1), "method": "lgbm"}),
         pd.DataFrame({**key, "point": [100.0, 50.0], **bands(2), "method": "naive"}),
-        pd.DataFrame({**key, "point": [100.0, 50.0], **bands(3), "method": "history_spread"}),
+        pd.DataFrame({**key, "point": [100.0, 50.0], **bands(3), "method": "naive_conformal"}),
     ], ignore_index=True)
     g = apply_policy(preds, choose_policy(skill_rows())).set_index("commodity")
     assert g.loc["Carrot", "point"] == 105.0 and g.loc["Carrot", "lo90"] == pytest.approx(0.1)
@@ -134,9 +134,9 @@ def test_forecast_uses_the_policy(trained):
     f = live.forecast(saved, panel, weather, issue, live.series_for(panel, "Beans", "Meegoda"))
     r1 = f[f["h"] == 1].iloc[0]
     assert r1["point"] == r1["p0"] and r1["confidence"] == LOW_CONFIDENCE
-    assert r1["range_source"] == "history_spread"
+    assert r1["range_source"] == "naive_conformal"
     r7 = f[f["h"] == 7].iloc[0]
-    assert r7["point"] == r7["model_point"] and r7["range_source"] == "history_spread"
+    assert r7["point"] == r7["model_point"] and r7["range_source"] == "naive_conformal"
 
 
 def test_series_not_in_the_model_fall_back(trained):
@@ -160,3 +160,20 @@ def test_rows_for_the_predictions_table(monkeypatch):
     assert r["commodity_id"] == 3 and r["market_id"] == 5 and r["horizon"] == 7
     assert r["cutoff_date"] == pd.Timestamp("2025-01-01").date()
     assert r["actual"] is None and r["confidence"] is None
+
+
+def test_naive_conformal_ranges_are_calibrated():
+    """The calibrated last-price ranges cover about as often as they say, on a random walk."""
+    from govi.forecast.backtest import run_naive_conformal
+    from govi.forecast.examples import build_examples
+    from govi.forecast.features import build_features
+    from govi.forecast.splits import walk_forward
+    panel, weather = random_panel(n_days=900, seed=4), random_weather(n_days=900)
+    ex = build_examples(panel, lag_days=1)
+    X = build_features(ex, panel, weather)
+    p = run_naive_conformal(ex, X, walk_forward(pd.Timestamp("2023-07-01"),
+                                                pd.Timestamp("2024-06-10"), 1))
+    assert (p["point"] == p["p0"]).all()
+    for c in (50, 80, 90):
+        cov = 100 * ((p["y"] >= p[f"lo{c}"]) & (p["y"] <= p[f"hi{c}"])).mean()
+        assert abs(cov - c) < 4, (c, cov)

@@ -6,6 +6,8 @@ Baselines with intervals:
 - history_spread: the naive point + bands from the percentiles of the series' price
   changes over its whole history before the fold. This is the simple interval baseline the
   model's calibrated intervals must beat.
+- naive_conformal: the naive point with ranges calibrated like the model's (track record,
+  Mondrian, adaptive). The bot's fallback for crops where the model has no reliable gain.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ KEY = [*SERIES, "issue_date", "h", "target_date"]
 # months of earlier folds whose forecasts seed the track record used for the first ranges
 WARMUP_MONTHS = 12
 ACI_WARMUP_MONTHS = 6
+NAIVE_CONFORMAL = "naive_conformal"
 
 
 def run_baselines(ex: pd.DataFrame, panel: pd.DataFrame, folds: list[Fold]) -> pd.DataFrame:
@@ -87,6 +90,26 @@ def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = 
     return pd.concat(out, ignore_index=True), imp[imp["fold"] >= folds[0].test_start]
 
 
+def run_naive_conformal(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold],
+                        name: str = NAIVE_CONFORMAL) -> pd.DataFrame:
+    """The last price as the forecast, with ranges calibrated exactly like the model's: weekly
+    Mondrian conformal on the last price's own recent errors (crop x horizon x volatility level),
+    with adaptive conformal inference. The calibrated version of the history-spread range."""
+    lag = folds[0].lag_days
+    t0 = folds[0].test_start - pd.DateOffset(months=WARMUP_MONTHS)
+    rows = ((ex["issue_date"] >= t0) & (ex["issue_date"] <= folds[-1].test_end)).to_numpy()
+    track = ex.loc[rows, [*KEY, "p0", "y"]].assign(
+        point=ex.loc[rows, "p0"], vol=X.loc[rows, VOL_COL])
+    track["fold"] = pd.NaT
+    for f in folds:
+        track.loc[f.test(track).to_numpy(), "fold"] = f.test_start
+    banded = (track["issue_date"] >= folds[0].test_start
+              - pd.DateOffset(months=ACI_WARMUP_MONTHS)).to_numpy()
+    b = track_record_bands(track, banded, lag, gbm.CHOSEN["schemes"][0], adaptive=True)
+    is_test = (track["issue_date"] >= folds[0].test_start).to_numpy()
+    return track[is_test].drop(columns="vol").join(b, how="left").assign(method=name)
+
+
 def track_record(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], cols: list[str],
                  params: dict | None = None, rounds: int = gbm.N_ROUNDS,
                  scramble_seed: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -122,7 +145,7 @@ def evaluate(panel: pd.DataFrame, ex: pd.DataFrame, X: pd.DataFrame, start: pd.T
              ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Baselines and the chosen model (plus ablations if asked) over the period's folds."""
     folds = walk_forward(start, end, lag_days)
-    preds = [run_baselines(ex, panel, folds)]
+    preds = [run_baselines(ex, panel, folds), run_naive_conformal(ex, X, folds)]
     p, imp = run_model(ex, X, folds, "lgbm", **gbm.CHOSEN)
     preds.append(p)
     if ablation:
