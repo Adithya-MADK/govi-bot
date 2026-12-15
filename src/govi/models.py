@@ -170,3 +170,43 @@ class DambullaSnapshot(Base):
     raw: Mapped[dict | None] = mapped_column(JSON)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (UniqueConstraint("snapshot_date", "product_id"),)
+
+
+class Prediction(Base):
+    """A price forecast: one series (crop, variety, market), issue date and horizon.
+
+    run_kind "backtest" rows come from the walk-forward backtest (with the actual price filled
+    in); "live" rows from `govi predict`. method is the source of the numbers: "govi" is what the
+    bot says (the per-crop choice), the others are kept for comparison.
+    """
+
+    __tablename__ = "predictions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(60))
+    run_kind: Mapped[str] = mapped_column(String(10))  # backtest / live
+    model_version: Mapped[str | None] = mapped_column(String(60))
+    method: Mapped[str] = mapped_column(String(30))
+    issue_date: Mapped[date] = mapped_column(Date)
+    cutoff_date: Mapped[date] = mapped_column(Date)  # newest price date the forecast used
+    target_date: Mapped[date] = mapped_column(Date)
+    horizon: Mapped[int]
+    commodity_id: Mapped[int] = mapped_column(ForeignKey("commodities.id"))
+    variety: Mapped[str] = mapped_column(String(30), server_default="")
+    market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"))
+    last_price: Mapped[float] = mapped_column(Float)
+    point: Mapped[float] = mapped_column(Float)
+    lo50: Mapped[float | None] = mapped_column(Float)
+    hi50: Mapped[float | None] = mapped_column(Float)
+    lo80: Mapped[float | None] = mapped_column(Float)
+    hi80: Mapped[float | None] = mapped_column(Float)
+    lo90: Mapped[float | None] = mapped_column(Float)
+    hi90: Mapped[float | None] = mapped_column(Float)
+    confidence: Mapped[str | None] = mapped_column(String(40))
+    actual: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+                                                 server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("run_id", "method", "issue_date", "horizon", "commodity_id", "variety",
+                         "market_id", name="uq_predictions_row"),
+        Index("ix_predictions_lookup", "commodity_id", "market_id", "target_date"),
+    )
