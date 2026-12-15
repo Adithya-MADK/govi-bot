@@ -466,8 +466,7 @@ def predict_cmd(
     for (c, v, m), g in f.groupby(["commodity", "variety", "market"], sort=False):
         r0 = g.iloc[0]
         label = f"{c}{f' ({v})' if v else ''} at {m}"
-        typer.echo(f"\n{label}: last price Rs {r0['p0']:,.0f} on {r0['info_date']:%Y-%m-%d}"
-                   f"  [{r0['confidence']}]")
+        typer.echo(f"\n{label}: last price Rs {r0['p0']:,.0f} on {r0['info_date']:%Y-%m-%d}")
         for r in g.itertuples():
             src = "model" if r.point_source == "model" else "last price"
             rng = "model" if r.range_source == "model" else "history spread"
@@ -476,7 +475,7 @@ def predict_cmd(
             typer.echo(f"  {r.target_date:%a %Y-%m-%d} (+{r.h} market day{'s' if r.h > 1 else ''}):"
                        f" Rs {r.point:,.0f}  50%: {r.lo50:,.0f}-{r.hi50:,.0f}"
                        f"  80%: {r.lo80:,.0f}-{r.hi80:,.0f}  90%: {r.lo90:,.0f}-{r.hi90:,.0f}"
-                       f"  [point: {src}, range: {rng}]{actual}{gap}")
+                       f"  [{r.confidence}; point: {src}, range: {rng}]{actual}{gap}")
     if store_it:
         with get_session() as s:
             n = store(s, f.assign(method="govi"), run_id=f"live-{issue:%Y-%m-%d}",

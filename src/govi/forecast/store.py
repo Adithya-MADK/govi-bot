@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from govi.forecast.policy import BAND_COLS
 from govi.models import Prediction
 
-CHUNK = 5_000
+CHUNK = 2_000  # rows per statement: Postgres allows at most 65,535 parameters
 UPDATE = ["model_version", "cutoff_date", "target_date", "last_price", "point", *BAND_COLS,
           "confidence", "actual"]
 
