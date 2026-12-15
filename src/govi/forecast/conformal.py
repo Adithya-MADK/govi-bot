@@ -80,34 +80,59 @@ def track_record_bands(track: pd.DataFrame, query_mask: np.ndarray, lag_days: in
     each week by ACI_GAMMA x (target miss rate - miss rate of the ranges issued earlier whose
     actual was published since the last update). Too many misses -> wider ranges next week.
     """
+    return _track_record(track, query_mask, lag_days, scheme, cal_days, block_days, adaptive)[0]
+
+
+def aci_state(track: pd.DataFrame, query_mask: np.ndarray, lag_days: int, until: pd.Timestamp,
+              scheme: str = "crop_vol", cal_days: int = CAL_DAYS,
+              block_days: int = BLOCK_DAYS) -> dict[tuple[int, int], float]:
+    """The adaptive level shifts {(h, level): percentage points} after replaying the ranges of
+    the query rows week by week and scoring every one whose actual was published by `until`.
+    The live bot starts from these."""
+    return _track_record(track, query_mask, lag_days, scheme, cal_days, block_days, True,
+                         final_cut=until)[1]
+
+
+def effective_levels(shift: dict[tuple[int, int], float], h: int) -> dict[int, float]:
+    return {c: min(99.5, max(1.0, c + shift.get((h, c), 0.0))) for c in LEVELS}
+
+
+def _track_record(track, query_mask, lag_days, scheme, cal_days, block_days, adaptive,
+                  final_cut: pd.Timestamp | None = None):
     q = track[query_mask]
     start = q["issue_date"].min()
     block = ((q["issue_date"] - start).dt.days // block_days).to_numpy()
     shift = {(h, c): 0.0 for h in q["h"].unique() for c in LEVELS}
     issued: list[pd.DataFrame] = []
     prev_cut = None
+
+    def update(cut):
+        if not (adaptive and issued and prev_cut is not None):
+            return
+        done = pd.concat(issued)
+        new = done[(done["target_date"] > prev_cut) & (done["target_date"] <= cut)]
+        for (h, c), s in shift.items():
+            r = new[new["h"] == h]
+            if len(r):
+                miss = 100 * ((r["y"] < r[f"lo{c}"]) | (r["y"] > r[f"hi{c}"])).mean()
+                s += ACI_GAMMA * (miss - (100 - c))
+                shift[(h, c)] = float(np.clip(s, -ACI_MAX_SHIFT, ACI_MAX_SHIFT))
+
     out = []
     for k in np.unique(block):
         b0 = start + pd.Timedelta(days=int(k) * block_days)
         cut = b0 - pd.Timedelta(days=lag_days)
-        if adaptive and issued and prev_cut is not None:
-            done = pd.concat(issued)
-            new = done[(done["target_date"] > prev_cut) & (done["target_date"] <= cut)]
-            for (h, c), s in shift.items():
-                r = new[new["h"] == h]
-                if len(r):
-                    miss = 100 * ((r["y"] < r[f"lo{c}"]) | (r["y"] > r[f"hi{c}"])).mean()
-                    s += ACI_GAMMA * (miss - (100 - c))
-                    shift[(h, c)] = float(np.clip(s, -ACI_MAX_SHIFT, ACI_MAX_SHIFT))
+        update(cut)
         prev_cut = cut
         qk = q[block == k]
         hist = track[(track["target_date"] <= cut)
                      & (track["issue_date"] >= b0 - pd.Timedelta(days=cal_days))]
         for h, qh in qk.groupby("h"):
-            used = {c: min(99.5, max(1.0, c + shift[(h, c)])) for c in LEVELS}
             b = mondrian_bands(hist, hist["point"], hist["vol"], qh, qh["point"], qh["vol"],
-                               scheme, coverages=used)
+                               scheme, coverages=effective_levels(shift, h))
             out.append(b)
             if adaptive:
                 issued.append(qh[["h", "target_date", "y"]].join(b))
-    return pd.concat(out).loc[q.index]
+    if final_cut is not None:
+        update(final_cut)
+    return pd.concat(out).loc[q.index], shift

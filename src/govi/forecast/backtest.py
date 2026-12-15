@@ -73,9 +73,28 @@ def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = 
     lag = folds[0].lag_days
     warm = walk_forward(folds[0].test_start - pd.DateOffset(months=WARMUP_MONTHS),
                         folds[0].test_start - pd.Timedelta(days=1), lag)
+    track, imp = track_record(ex, X, [*warm, *folds], cols, params, rounds, scramble_seed)
+    is_test = (track["issue_date"] >= folds[0].test_start).to_numpy()
+    # ranges are also issued over the last ACI_WARMUP_MONTHS of warm-up, so the adaptive level
+    # has settled by the first scored day
+    banded = (track["issue_date"] >= folds[0].test_start
+              - pd.DateOffset(months=ACI_WARMUP_MONTHS)).to_numpy()
+    out = []
+    for sch in schemes:
+        b = track_record_bands(track, banded, lag, sch, adaptive=adaptive)
+        label = name if len(schemes) == 1 else f"{name}[{sch}]"
+        out.append(track[is_test].drop(columns="vol").join(b, how="left").assign(method=label))
+    return pd.concat(out, ignore_index=True), imp[imp["fold"] >= folds[0].test_start]
+
+
+def track_record(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], cols: list[str],
+                 params: dict | None = None, rounds: int = gbm.N_ROUNDS,
+                 scramble_seed: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Out-of-sample forecasts of the model: for each fold, fit on every row known at its start
+    and forecast its rows. Returns (KEY, p0, y, point, vol, fold) and feature importance."""
     rng = None if scramble_seed is None else np.random.default_rng(scramble_seed)
     pts, imp = [], []
-    for f in [*warm, *folds]:
+    for f in folds:
         kn, te = f.known(ex), f.test(ex)
         if not te.any():
             continue
@@ -88,19 +107,7 @@ def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = 
             vol=X.loc[te, VOL_COL], fold=f.test_start))
         imp.append(pd.DataFrame({"feature": m.feature_name(), "fold": f.test_start,
                                  "gain": m.feature_importance("gain")}))
-    track = pd.concat(pts, ignore_index=True)
-    is_test = (track["issue_date"] >= folds[0].test_start).to_numpy()
-    # ranges are also issued over the last ACI_WARMUP_MONTHS of warm-up, so the adaptive level
-    # has settled by the first scored day
-    banded = (track["issue_date"] >= folds[0].test_start
-              - pd.DateOffset(months=ACI_WARMUP_MONTHS)).to_numpy()
-    out = []
-    for sch in schemes:
-        b = track_record_bands(track, banded, lag, sch, adaptive=adaptive)
-        label = name if len(schemes) == 1 else f"{name}[{sch}]"
-        out.append(track[is_test].drop(columns="vol").join(b, how="left").assign(method=label))
-    imp = pd.concat(imp, ignore_index=True)
-    return pd.concat(out, ignore_index=True), imp[imp["fold"] >= folds[0].test_start]
+    return pd.concat(pts, ignore_index=True), pd.concat(imp, ignore_index=True)
 
 
 def prepare(panel: pd.DataFrame, weather: pd.DataFrame, lag_days: int
