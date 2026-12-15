@@ -126,7 +126,7 @@ uv run govi backfill-harti-daily
 # Weather history
 uv run govi backfill-weather --from 2017-01-01
 
-# Daily job: today's CBSL report, Dambulla snapshot, weather and forecast
+# Daily job: today's CBSL report, Dambulla snapshot, weather and forecast, new HARTI daily bulletins
 uv run govi update-daily
 ```
 
@@ -146,7 +146,7 @@ Run `uv run govi --help` for all commands.
 
 - Run `update-daily` after CBSL has published the day's report. If it runs earlier, the date is recorded as `not_found`, and `backfill-cbsl` will skip it from then on.
 - `backfill-cbsl` also skips `parse_failed` dates, so fixing a parser does not reprocess them automatically.
-- `update-daily` does not collect HARTI bulletins. Run the HARTI backfill commands to pick up new ones.
+- `update-daily` fetches HARTI daily bulletins dated in the last 14 days that are not stored yet, so forecasts start from the newest published price. Older gaps and HARTI weekly bulletins are left to the backfill commands. The weekly retraining job runs `backfill-harti-daily`, which retries them.
 - The backfill stops after five fetch errors in a row, in case the site is blocking requests. Run it again later to resume.
 
 ### Development
@@ -270,7 +270,7 @@ Prices in other markets are the most useful input. Weather adds nothing to 1-day
 
 ### Weekly retraining
 
-The model and its ranges should be retrained every week on the newest HARTI prices. The job fetches any new daily bulletins, then trains. Training takes about 10 minutes and writes `models/<date>-lag1/`, which `predict` uses from then on. On Windows, in Task Scheduler:
+The model and its ranges should be retrained every week. The daily job already fetches new HARTI bulletins, so `predict` always starts from the newest published price. The weekly job retries any older bulletins that failed, then trains. Training takes about 10 minutes and writes `models/<date>-lag1/`, which `predict` uses from then on. On Windows, in Task Scheduler:
 
 1. **Action → Create Task…** (not "Create Basic Task").
 2. **General:** Name `govi train-weekly`. Select "Run only when user is logged on", the same as the daily task.

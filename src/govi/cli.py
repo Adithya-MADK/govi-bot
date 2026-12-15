@@ -142,40 +142,19 @@ def backfill_harti_daily(
     reparse: bool = typer.Option(False, help="Parse days that are already stored again"),
 ) -> None:
     """Download + parse HARTI daily per-market vegetable prices. Cached files are reused."""
-    from sqlalchemy import select
-
     from govi.db import get_session
-    from govi.harti.fetch import Refused, download
-    from govi.harti.ingest import DAILY_SOURCE, ingest_daily
-    from govi.harti.listing import DAILY_PAGE, parse_daily_listing
-    from govi.http import PoliteClient
-    from govi.models import SourceDocument
-    start, end = _date(from_), _date(to)
-    # slower than usual: the server stopped answering after ~1,000 files at 1 request/s
-    client = PoliteClient(min_interval=3.0, timeout=90)
-    page = client.get(DAILY_PAGE)
-    page.raise_for_status()
-    counts: dict[str, int] = {}
-    errors_in_row = 0
-    with get_session() as s:
-        done = set(s.scalars(select(SourceDocument.url).where(
-            SourceDocument.source == DAILY_SOURCE, SourceDocument.status == "ok")))
-        for b in parse_daily_listing(page.text):  # oldest first
-            if not start <= b.start <= end or (b.url in done and not reparse):
-                continue
-            try:
-                got, path = download(b, client, "daily")
-            except Refused as e:
-                typer.echo(f"Stopping: {e}", err=True)
-                raise typer.Exit(2) from e
-            st = ingest_daily(s, b, path) if path else got
-            counts[st] = counts.get(st, 0) + 1
-            log.info("%s %s", b.start, st)
-            errors_in_row = errors_in_row + 1 if st == "fetch_error" else 0
-            if errors_in_row >= MAX_CONSECUTIVE_ERRORS:
-                typer.echo("Stopping: repeated fetch errors. Re-run later to resume.", err=True)
-                break
-    client.close()
+    from govi.harti.fetch import Refused
+    from govi.harti.update import daily_client, fetch_daily
+    client = daily_client()
+    try:
+        with get_session() as s:
+            counts = fetch_daily(s, client, _date(from_), _date(to), reparse,
+                                 on_stop=lambda m: typer.echo(f"Stopping: {m}", err=True))
+    except Refused as e:
+        typer.echo(f"Stopping: {e}", err=True)
+        raise typer.Exit(2) from e
+    finally:
+        client.close()
     typer.echo(f"done: {counts}")
 
 
@@ -190,7 +169,9 @@ def _snapshot_dambulla(s, day: dt.date, client) -> str:
 
 @app.command("update-daily")
 def update_daily() -> None:
-    """CBSL (today) + Dambulla days not yet stored + weather (recent days + 7-day forecast)."""
+    """CBSL (today) + Dambulla days not yet stored + weather (recent days + 7-day forecast)
+    + HARTI daily bulletins of the last HARTI_RECENT_DAYS not yet stored, so forecasts start
+    from the newest published price."""
     from govi.db import get_session
     from govi.http import PoliteClient
     from govi.weather.ingest import ingest_recent_and_forecast
@@ -203,7 +184,28 @@ def update_daily() -> None:
             typer.echo(f"weather: {ingest_recent_and_forecast(s, client)} rows upserted")
         except Exception as e:  # noqa: BLE001
             typer.echo(f"weather failed: {e}", err=True)
+        typer.echo(f"HARTI daily: {_harti_recent(s, today)}")
     client.close()
+
+
+HARTI_RECENT_DAYS = 14
+
+
+def _harti_recent(s, today: dt.date) -> str:
+    """New HARTI daily bulletins dated in the last HARTI_RECENT_DAYS. Older gaps are left to
+    backfill-harti-daily (the weekly job), so a daily run never retries years of failures."""
+    from govi.harti.fetch import Refused
+    from govi.harti.update import daily_client, fetch_daily
+    client = daily_client()
+    try:
+        counts = fetch_daily(s, client, today - dt.timedelta(days=HARTI_RECENT_DAYS), today)
+    except Refused as e:
+        return f"stopped, server refused: {e}"
+    except Exception as e:  # noqa: BLE001
+        return f"failed: {e}"
+    finally:
+        client.close()
+    return ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) or "nothing new"
 
 
 @app.command("backfill-weather")
