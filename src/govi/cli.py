@@ -302,6 +302,40 @@ def backtest(
     typer.echo(f"tables in {out_dir}/{name}_*.csv")
 
 
+@app.command("leakage-check")
+def leakage_check(lag: int = typer.Option(1, help="Days until prices are published"),
+                  out_dir: str = typer.Option("reports", "--out")) -> None:
+    """Scrambled-target and truncated-data checks on the 2025+ test period."""
+    import pandas as pd
+
+    from govi.db import get_session
+    from govi.forecast.backtest import prepare
+    from govi.forecast.data import TEST_START, load_panel, load_weather
+    from govi.forecast.metrics import summarize
+    from govi.forecast.results import skill_table
+    from govi.forecast.sanity import SCRAMBLED, scrambled_backtest, truncation_check
+    with get_session() as s:
+        panel, weather = load_panel(s), load_weather(s)
+    ex, X = prepare(panel, weather, lag)
+    out = Path(out_dir)
+    trunc = truncation_check(ex, X, panel, weather)
+    trunc.to_csv(out / f"leakage_truncation_lag{lag}.csv", index=False)
+    preds = scrambled_backtest(panel, ex, X, TEST_START, panel["date"].max(), lag)
+    overall = summarize(preds, ["h", "method"])
+    skill = skill_table(preds, model=SCRAMBLED)
+    overall.to_csv(out / f"leakage_scrambled_lag{lag}_overall.csv", index=False,
+                   float_format="%.3f")
+    skill.to_csv(out / f"leakage_scrambled_lag{lag}_skill.csv", index=False, float_format="%.3f")
+    cols = ["h", "method", "n", "mae", "mape", "direction_acc", "coverage90", "width_pct90"]
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        typer.echo("Truncated-data check (features rebuilt with all later data deleted):")
+        typer.echo(trunc.to_string(index=False))
+        typer.echo("\nScrambled training labels, 2025+ test period:")
+        typer.echo(overall[cols].round(2).to_string(index=False))
+        typer.echo("\nPer-crop verdicts of the scrambled model vs naive:")
+        typer.echo(skill.groupby("h")["verdict"].value_counts().to_string())
+
+
 @app.command("tune")
 def tune(lag: int = typer.Option(1, help="Days until prices are published"),
          out_dir: str = typer.Option("reports", "--out")) -> None:

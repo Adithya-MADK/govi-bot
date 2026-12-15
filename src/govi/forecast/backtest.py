@@ -54,7 +54,8 @@ def run_baselines(ex: pd.DataFrame, panel: pd.DataFrame, folds: list[Fold]) -> p
 def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = "lgbm",
               drop: tuple[str, ...] = (), params: dict | None = None,
               rounds: int = gbm.N_ROUNDS, schemes: tuple[str, ...] = ("crop_vol",),
-              adaptive: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+              adaptive: bool = True, scramble_seed: int | None = None
+              ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Walk-forward predictions of the LightGBM model with ranges from its own track record.
 
     1. For every fold, plus WARMUP_MONTHS of earlier folds, fit on every row known at the fold
@@ -64,17 +65,24 @@ def run_model(ex: pd.DataFrame, X: pd.DataFrame, folds: list[Fold], name: str = 
        inference (see conformal.track_record_bands).
     Returns (predictions for the requested folds, feature importance per fold). With several
     schemes, each is a method named "name[scheme]".
+
+    scramble_seed: leakage check. Shuffle the training labels of every fit, so features carry no
+    information about the target. A clean pipeline then cannot beat the naive forecast.
     """
     cols = columns(X, drop)
     lag = folds[0].lag_days
     warm = walk_forward(folds[0].test_start - pd.DateOffset(months=WARMUP_MONTHS),
                         folds[0].test_start - pd.Timedelta(days=1), lag)
+    rng = None if scramble_seed is None else np.random.default_rng(scramble_seed)
     pts, imp = [], []
     for f in [*warm, *folds]:
         kn, te = f.known(ex), f.test(ex)
         if not te.any():
             continue
-        m = gbm.fit(X.loc[kn, cols], gbm.target(ex[kn]), params, rounds)
+        z = gbm.target(ex[kn])
+        if rng is not None:
+            z = rng.permutation(z)
+        m = gbm.fit(X.loc[kn, cols], z, params, rounds)
         pts.append(ex.loc[te, [*KEY, "p0", "y"]].assign(
             point=ex.loc[te, "p0"] * np.exp(gbm.predict(m, X.loc[te, cols])),
             vol=X.loc[te, VOL_COL], fold=f.test_start))
