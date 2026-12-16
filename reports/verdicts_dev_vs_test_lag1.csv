@@ -1,0 +1,67 @@
+commodity,variety,h,skill_dev,skill_lo_dev,skill_hi_dev,verdict_dev,skill_test,skill_lo_test,skill_hi_test,verdict_test,model_used,flips,any_change
+Ash Plantain,,1,0.043,0.021,0.064,small gain,0.011,-0.016,0.035,no reliable gain,True,True,True
+Big Onion (Imported),,1,-0.069,-0.216,0.053,no reliable gain,0.061,0.012,0.107,small gain,False,True,True
+Cabbage,Kandy,1,0.042,-0.004,0.087,no reliable gain,0.088,0.058,0.117,clear gain,False,True,True
+Cabbage,N'Eliya,1,0.033,-0.010,0.072,no reliable gain,0.053,0.007,0.086,small gain,False,True,True
+Drumstick,,1,0.033,0.006,0.062,small gain,0.014,-0.078,0.076,no reliable gain,True,True,True
+Lime,,1,0.028,-0.043,0.095,no reliable gain,0.108,0.053,0.144,clear gain,False,True,True
+Papaw,,1,0.012,-0.026,0.052,no reliable gain,0.033,0.002,0.065,small gain,False,True,True
+Potato (Imported),,1,0.044,0.000,0.082,small gain,0.039,-0.015,0.078,no reliable gain,True,True,True
+Sweet Potato,,1,-0.013,-0.054,0.018,no reliable gain,0.028,0.003,0.049,small gain,False,True,True
+Banana (Sour),,1,-0.019,-0.065,0.016,no reliable gain,0.034,-0.013,0.079,no reliable gain,False,False,False
+Beans,,1,0.118,0.093,0.140,clear gain,0.123,0.092,0.150,clear gain,True,False,False
+Beetroot,,1,0.092,0.057,0.122,clear gain,0.089,0.058,0.119,clear gain,True,False,False
+Beetroot,N'Eliya,1,0.053,0.028,0.077,small gain,0.031,0.002,0.061,small gain,True,False,False
+Big Onion (Local),,1,0.026,-0.031,0.078,no reliable gain,-0.001,-0.093,0.053,no reliable gain,False,False,False
+Bitter Gourd,,1,0.085,0.067,0.103,clear gain,0.100,0.078,0.121,clear gain,True,False,False
+Brinjal,,1,0.086,0.064,0.107,clear gain,0.107,0.081,0.132,clear gain,True,False,False
+Capsicum,,1,0.055,0.023,0.088,small gain,0.088,0.063,0.113,clear gain,True,False,True
+Carrot,,1,0.122,0.092,0.155,clear gain,0.135,0.105,0.166,clear gain,True,False,False
+Cucumber,,1,0.064,0.047,0.081,small gain,0.078,0.044,0.104,small gain,True,False,False
+Elabatu,,1,0.043,0.014,0.073,small gain,0.065,0.040,0.093,small gain,True,False,False
+Green Chilli,,1,0.122,0.102,0.141,clear gain,0.106,0.024,0.155,small gain,True,False,True
+Knolkhol,,1,0.093,0.072,0.113,clear gain,0.087,0.061,0.111,clear gain,True,False,False
+Ladies Fingers,,1,0.069,0.049,0.090,small gain,0.082,0.058,0.103,clear gain,True,False,True
+Leeks,,1,0.163,0.141,0.186,clear gain,0.166,0.149,0.184,clear gain,True,False,False
+Long Beans,,1,0.066,0.046,0.082,small gain,0.081,0.063,0.098,clear gain,True,False,True
+Manioc,,1,-0.050,-0.079,-0.024,no reliable gain,-0.016,-0.037,0.003,no reliable gain,False,False,False
+Potato (Local),N'Eliya,1,-0.019,-0.065,0.025,no reliable gain,-0.003,-0.052,0.041,no reliable gain,False,False,False
+Potato (Local),Welimada,1,-0.024,-0.071,0.018,no reliable gain,0.020,-0.034,0.061,no reliable gain,False,False,False
+Pumpkin,,1,0.040,0.010,0.068,small gain,0.059,0.025,0.088,small gain,True,False,False
+Radish,,1,0.048,0.026,0.067,small gain,0.065,0.053,0.076,clear gain,True,False,True
+Ridge Gourd,,1,0.068,0.050,0.086,clear gain,0.064,0.044,0.085,small gain,True,False,True
+Snake Gourd,,1,0.065,0.043,0.086,small gain,0.060,0.034,0.085,small gain,True,False,False
+Tomato,,1,0.084,0.042,0.118,small gain,0.089,0.060,0.116,clear gain,True,False,True
+Big Onion (Local),,7,0.169,0.017,0.244,small gain,0.012,-0.196,0.157,no reliable gain,True,True,True
+Cabbage,N'Eliya,7,0.094,0.031,0.149,small gain,0.068,-0.001,0.118,no reliable gain,True,True,True
+Lime,,7,0.129,-0.006,0.230,no reliable gain,0.225,0.182,0.263,clear gain,False,True,True
+Manioc,,7,0.003,-0.025,0.030,no reliable gain,0.051,0.031,0.070,small gain,False,True,True
+Pumpkin,,7,0.085,0.026,0.139,small gain,0.024,-0.034,0.082,no reliable gain,True,True,True
+Tomato,,7,0.070,0.025,0.113,small gain,0.047,-0.023,0.106,no reliable gain,True,True,True
+Ash Plantain,,7,0.068,0.025,0.115,small gain,0.056,0.018,0.094,small gain,True,False,False
+Banana (Sour),,7,0.024,-0.026,0.068,no reliable gain,0.074,-0.014,0.153,no reliable gain,False,False,False
+Beans,,7,0.139,0.083,0.183,clear gain,0.159,0.093,0.216,clear gain,True,False,False
+Beetroot,,7,0.166,0.094,0.228,clear gain,0.161,0.094,0.217,clear gain,True,False,False
+Beetroot,N'Eliya,7,0.217,0.142,0.277,clear gain,0.174,0.093,0.237,clear gain,True,False,False
+Big Onion (Imported),,7,-0.097,-0.289,0.076,no reliable gain,0.034,-0.017,0.072,no reliable gain,False,False,False
+Bitter Gourd,,7,0.252,0.186,0.309,clear gain,0.224,0.155,0.286,clear gain,True,False,False
+Brinjal,,7,0.161,0.123,0.196,clear gain,0.176,0.119,0.220,clear gain,True,False,False
+Cabbage,Kandy,7,0.094,0.026,0.142,small gain,0.121,0.066,0.169,clear gain,True,False,True
+Capsicum,,7,0.106,0.016,0.199,small gain,0.145,0.075,0.217,clear gain,True,False,True
+Carrot,,7,0.126,0.062,0.189,clear gain,0.127,0.063,0.188,clear gain,True,False,False
+Cucumber,,7,0.133,0.095,0.166,clear gain,0.155,0.106,0.200,clear gain,True,False,False
+Drumstick,,7,0.160,0.084,0.232,clear gain,0.187,0.087,0.271,clear gain,True,False,False
+Elabatu,,7,0.112,0.042,0.185,small gain,0.156,0.082,0.224,clear gain,True,False,True
+Green Chilli,,7,0.146,0.083,0.211,clear gain,0.110,0.030,0.191,small gain,True,False,True
+Knolkhol,,7,0.245,0.199,0.291,clear gain,0.215,0.141,0.279,clear gain,True,False,False
+Ladies Fingers,,7,0.134,0.077,0.192,clear gain,0.081,0.002,0.146,small gain,True,False,True
+Leeks,,7,0.216,0.175,0.259,clear gain,0.200,0.155,0.250,clear gain,True,False,False
+Long Beans,,7,0.136,0.083,0.177,clear gain,0.139,0.094,0.173,clear gain,True,False,False
+Papaw,,7,0.033,-0.046,0.098,no reliable gain,0.083,-0.007,0.169,no reliable gain,False,False,False
+Potato (Imported),,7,0.065,0.016,0.108,small gain,0.074,0.025,0.126,small gain,True,False,False
+Potato (Local),N'Eliya,7,0.088,0.011,0.151,small gain,0.095,0.034,0.156,small gain,True,False,False
+Potato (Local),Welimada,7,0.095,0.033,0.149,small gain,0.108,0.045,0.165,small gain,True,False,False
+Radish,,7,0.166,0.129,0.202,clear gain,0.157,0.096,0.212,clear gain,True,False,False
+Ridge Gourd,,7,0.160,0.121,0.197,clear gain,0.138,0.080,0.192,clear gain,True,False,False
+Snake Gourd,,7,0.143,0.097,0.187,clear gain,0.148,0.097,0.196,clear gain,True,False,False
+Sweet Potato,,7,0.067,0.005,0.112,small gain,0.109,0.071,0.140,clear gain,True,False,True
