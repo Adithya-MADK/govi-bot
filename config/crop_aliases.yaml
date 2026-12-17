@@ -17,6 +17,7 @@ crops:
      alu kesal, வாழைக்காய், அளு කෙසෙල්, අලු කෙසෙල්, අළුකෙසෙල්]
   Banana (Sour):
     [banana, bananas, sour banana, ambul, ambul kesel, ambulkesel, abul kesel, ambul kehel,
+     embul, embul kesel, ambul banana, அம்புல்,
      kesel, kehel, කෙසෙල්, ඇඹුල්, வாழைப்பழம்]
   Beans:
     [bean, beans, green beans, bonchi, bonchy, bonci, boanchi, bonji, bonchee, bonchiya, beens, bins,
@@ -105,14 +106,21 @@ types:
   "Big Onion (Local)|":
     [local big onion, lanka lunu, lanka loku lunu, ලංකා ලොකු ලූනු]
 
+# Banana varieties without estimates: the bot says it only has sour banana and offers it.
+# ("seeni" / "sini" alone also means sugar, so they count only with "kesel" or "banana".)
+other_bananas:
+  [kolikuttu, koli kuttu, kolikottu, kolikuttu kesel, kolikuttu kehel, kolikuttu banana,
+   anamalu, ana malu, anamalu kesel, anamalu banana, seeni kesel, sini kesel, seeni kehel,
+   sini kehel, seeni banana, sini banana, ambun, ambun kesel, ambun banana, rathambala,
+   rath kesel, rathu kesel, red banana, suwandel, suwandal, puwalu, cavendish,
+   කෝලිකුට්ටු, ආනමාලු, සීනි කෙසෙල්, අඹුං, රතඹල, රත් කෙසෙල්, සුවඳැල්, පුවාළු,
+   கதலி, செவ்வாழை, இதரை]
+
 # Real crops without estimates: the bot says so and does not guess a similar one
 not_modelled:
   Red Onion:
     [red onion, red onions, rathu lunu, rathu luunu, ratu lunu, rathulunu, රතු ලූනු, රතු ළූනු,
      சின்ன வெங்காயம், சிவப்பு வெங்காயம்]
-  Other Banana:
-    [kolikuttu, anamalu, seeni kesel, sini kesel, ambun, rath kesel, කෝලිකුට්ටු, ආනමාලු,
-     සීනි කෙසෙල්, கதலி]
   Cooking Melon: [kekiri, kakiri, කැකිරි]
   Thumba Karawila: [thumba karawila, thumbakarawila, තුඹ කරවිල]
   Thibbatu: [thibbatu, tibbatu, තිබ්බටු]

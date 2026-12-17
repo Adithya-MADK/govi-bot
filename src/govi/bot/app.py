@@ -17,7 +17,7 @@ from telegram.ext import (
 )
 
 from govi.bot.messages import LANGUAGE_NAMES, LANGUAGES, Texts, format_answer
-from govi.bot.names import Matcher, crop_of, default_matcher, load_yaml
+from govi.bot.names import SOUR_BANANA, Matcher, crop_of, default_matcher, load_yaml
 from govi.bot.service import ForecastService
 from govi.bot.storage import Storage
 
@@ -110,6 +110,10 @@ class GoviBot:
             self.storage.log_usage(lang, "suggested", crop=m.suggestions[0])
             await self.reply(update, self.texts.msg("did_you_mean", lang), keyboard(
                 [(self.texts.crop(c, lang), f"crop:{c}") for c in m.suggestions]))
+        elif m.status == "other_banana":
+            self.storage.log_usage(lang, "other_banana", crop="Banana (other kinds)")
+            await self.reply(update, self.texts.msg("only_sour_banana", lang), keyboard(
+                [(self.texts.crop(SOUR_BANANA, lang), f"crop:{SOUR_BANANA}")]))
         else:
             self.storage.log_usage(lang, m.status, crop=m.crop)
             key = "not_modelled" if m.status == "not_modelled" else "unknown_crop"
@@ -157,18 +161,24 @@ class GoviBot:
 
     async def ask_kind(self, update: Update, lang: str, crop: str) -> None:
         """Ask which kind of the crop, unless there is only one."""
-        kinds = (await self.snapshot()).kinds(crop)
+        snap = await self.snapshot()
+        kinds = snap.kinds(crop)
         if len(kinds) == 1:
             await self.ask_market(update, lang, kinds[0])
         elif kinds:
             await self.reply(
                 update, self.texts.msg("choose_type", lang, crop=self.texts.crop(crop, lang)),
                 keyboard([(self.texts.kind(k, lang), f"kind:{k}") for k in kinds]))
+        elif crop in snap.crops():                 # modelled, but no market has recent prices
+            await self.reply(update, self.texts.msg("no_recent_price", lang))
         else:
             await self.reply(update, self.texts.msg("not_modelled", lang))
 
     async def ask_market(self, update: Update, lang: str, kind: str) -> None:
         snap = await self.snapshot()
+        if not snap.markets(kind):
+            await self.ask_kind(update, lang, crop_of(kind.split("|")[0]))
+            return
         commodity, variety = kind.split("|")
         await self.reply(
             update,

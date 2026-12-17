@@ -319,6 +319,8 @@ uv run govi bot      # long polling; runs while this window is open
 
 - Needs a trained model (`govi train`). At startup it computes all forecasts (about a minute), then refreshes them in the background after midnight and when `update-daily` adds prices.
 - All bot text is in [config/bot_text.yaml](config/bot_text.yaml); the words farmers can type are in [config/crop_aliases.yaml](config/crop_aliases.yaml). **The Tamil needs review by a native speaker.** Restart the bot after editing.
+- Market buttons only show crop and market pairs with a price in the last 14 days, starting with Dambulla, Peliyagoda (Colombo), Meegoda, Keppetipola and Nuwara Eliya.
+- Of the bananas, only sour banana (ambul) is forecast. HARTI's daily bulletin also has Kolikuttu and Seeni per kg (Peliyagoda and Kandy), and Anamalu per fruit; the weekly bulletin adds Ambun per fruit. These are not parsed yet.
 - "Up" or "down" means the forecast is at least 3% from the latest price. Crops where the model is no better than the last price are described as expected to stay close to it.
 - `data/bot/usage.jsonl` records each question (time, crop, type, market, language, outcome) without names, user ids or typed text. `data/bot/users.json` keeps each user's language under a salted hash.
 

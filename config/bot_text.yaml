@@ -48,6 +48,10 @@ messages:
     en: "Sorry, I do not have price estimates for that crop yet."
     si: "සමාවන්න, ඒ බෝගය සඳහා මිල ඇස්තමේන්තු තවම මා ළඟ නැහැ."
     ta: "மன்னிக்கவும், அந்தப் பயிருக்கான விலை மதிப்பீடுகள் இன்னும் என்னிடம் இல்லை."
+  only_sour_banana:
+    en: "I only have sour banana (ඇඹුල් කෙසෙල්) prices for now."
+    si: "දැනට මා ළඟ ඇත්තේ ඇඹුල් කෙසෙල් මිල ගණන් පමණි."
+    ta: "தற்போது என்னிடம் புளி வாழைப்பழ (அம்புல்) விலைகள் மட்டுமே உள்ளன."
   title:
     en: "{crop} - {market}\nWholesale price per kg"
     si: "{crop} - {market}\nකිලෝවක තොග මිල"
@@ -57,13 +61,13 @@ messages:
     si: "අලුත්ම මිල: රු. {price} ({date})"
     ta: "கடைசி விலை: ரூ. {price} ({date})"
   next_day:
-    en: "📅 Next market day: {date}"
-    si: "📅 ඊළඟ වෙළඳ දිනය: {date}"
-    ta: "📅 அடுத்த சந்தை நாள்: {date}"
+    en: "🔜 Next market day: {date}"
+    si: "🔜 ඊළඟ වෙළඳ දිනය: {date}"
+    ta: "🔜 அடுத்த சந்தை நாள்: {date}"
   next_week:
-    en: "📅 Next week (7 market days): {date}"
-    si: "📅 ලබන සතිය (වෙළඳ දින 7කින්): {date}"
-    ta: "📅 அடுத்த வாரம் (7 சந்தை நாட்கள்): {date}"
+    en: "📍 Next week (7 market days): {date}"
+    si: "📍 ලබන සතිය (වෙළඳ දින 7කින්): {date}"
+    ta: "📍 அடுத்த வாரம் (7 சந்தை நாட்கள்): {date}"
   most_likely:
     en: "Most likely: Rs {price}"
     si: "බොහෝ විට: රු. {price}"
@@ -74,7 +78,7 @@ messages:
     ta: "ரூ. {low} முதல் ரூ. {high} வரை இருக்கக்கூடும்"
   almost_surely:
     en: "Almost surely between Rs {low} and Rs {high}"
-    si: "බොහෝ දුරට නිසැකවම රු. {low} සහ රු. {high} අතර"
+    si: "ගොඩක් වෙලාවට රු. {low} සහ රු. {high} අතර"
     ta: "கிட்டத்தட்ட நிச்சயமாக ரூ. {low} முதல் ரூ. {high} வரை"
   trend_up:
     en: "⬆️ The price looks likely to go up."

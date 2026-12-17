@@ -109,11 +109,20 @@ def test_snapshot_marks_stable_and_keeps_the_last_price_where_data_is_old(monkey
     assert snap.answers[("Lime", "", "Dambulla")].outlooks[0].stable
     old = snap.answers[("Lime", "", "Kandy")]
     assert not old.outlooks and old.last_price == 300.0 and old.last_date == dt.date(2026, 11, 1)
-    assert snap.markets("Lime|") == ["Dambulla", "Kandy"] and snap.markets("Carrot|") == \
-        ["Dambulla"]
+    # Kandy's lime price is old: kept for a typed answer, but no button
+    assert snap.markets("Lime|") == ["Dambulla"] and snap.markets() == ["Dambulla"]
+    assert snap.crops_at("Kandy") == [] and "Lime" in snap.crops()
     assert not carrot.model_old
     assert service.build_snapshot(fake_saved("2026-11-30"), PANEL, None, TODAY) \
         .answers[("Carrot", "", "Dambulla")].model_old
+
+
+def test_markets_are_ordered_by_importance():
+    markets = ["Bandarawela", "Kandy", "Nuwara Eliya", "Keppetipola", "Meegoda", "Peliyagoda",
+               "Dambulla", "Veyangoda"]
+    assert sorted(markets, key=service.market_rank) == [
+        "Dambulla", "Peliyagoda", "Meegoda", "Keppetipola", "Nuwara Eliya", "Bandarawela",
+        "Kandy", "Veyangoda"]
 
 
 def test_forecasts_are_cached_until_the_day_or_data_changes(monkeypatch, tmp_path):
@@ -207,6 +216,8 @@ def test_conversation_from_language_to_answer(monkeypatch, tmp_path):
     assert TEXTS.msg("trend_up", "si") in chat.tap(buttons[0])[0]
     assert chat.say("leeks")[0] == TEXTS.msg("not_modelled", "si")   # not in this model
     assert chat.say("qzxwv")[0] == TEXTS.msg("unknown_crop", "si")
+    assert chat.say("kolikuttu") == (TEXTS.msg("only_sour_banana", "si"),
+                                     ["crop:Banana (Sour)"])
     # /markets path: market, then crop
     assert chat.tap("at:Dambulla")[1] == ["in:Dambulla|Carrot", "in:Dambulla|Lime"]
     assert TEXTS.msg("stable", "si") in chat.tap("in:Dambulla|Lime")[0]

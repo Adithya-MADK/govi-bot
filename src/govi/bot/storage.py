@@ -46,7 +46,8 @@ class Storage:
 
     def log_usage(self, language: str, outcome: str, crop: str | None = None,
                   kind: str | None = None, market: str | None = None) -> None:
-        """outcome: answered | no_recent_price | suggested | not_modelled | unknown.
+        """outcome: answered | no_recent_price | suggested | not_modelled | other_banana |
+        unknown.
         The typed text is never stored: it could contain a name or a phone number."""
         row = {"time": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                "crop": crop, "type": kind, "market": market, "language": language,

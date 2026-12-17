@@ -29,6 +29,12 @@ from govi.forecast.policy import MODEL_CONFIDENCE
 log = logging.getLogger("govi.bot")
 MODELS_DIR = ROOT / "models"
 RECHECK_SECONDS = 600
+# Market buttons come in this order, then the rest alphabetically
+MARKET_ORDER = ["Dambulla", "Peliyagoda", "Meegoda", "Keppetipola", "Nuwara Eliya"]
+
+
+def market_rank(market: str) -> tuple[int, str]:
+    return (MARKET_ORDER.index(market) if market in MARKET_ORDER else len(MARKET_ORDER), market)
 
 
 def newest_price_date() -> dt.date | None:
@@ -52,18 +58,25 @@ class Snapshot:
     series: list[tuple[str, str, str]]               # modelled (commodity, variety, market)
     answers: dict[tuple[str, str, str], Answer]
 
+    @property
+    def fresh(self) -> list[tuple[str, str, str]]:
+        """Series with a price in the last 14 days: the only ones offered as buttons."""
+        return [k for k in self.series if self.answers[k].outlooks]
+
     def crops(self) -> list[str]:
+        """Every modelled crop, fresh or not."""
         return sorted({crop_of(c) for c, _, _ in self.series})
 
     def kinds(self, crop: str, market: str | None = None) -> list[str]:
-        return sorted({kind_key(c, v) for c, v, m in self.series
+        return sorted({kind_key(c, v) for c, v, m in self.fresh
                        if crop_of(c) == crop and market in (None, m)})
 
     def markets(self, kind: str | None = None) -> list[str]:
-        return sorted({m for c, v, m in self.series if kind in (None, kind_key(c, v))})
+        return sorted({m for c, v, m in self.fresh if kind in (None, kind_key(c, v))},
+                      key=market_rank)
 
     def crops_at(self, market: str) -> list[str]:
-        return sorted({crop_of(c) for c, _, m in self.series if m == market})
+        return sorted({crop_of(c) for c, _, m in self.fresh if m == market})
 
 
 def build_snapshot(saved: live.Saved, panel: pd.DataFrame, weather: pd.DataFrame,

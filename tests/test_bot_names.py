@@ -63,6 +63,18 @@ def test_crops_without_estimates_are_not_guessed(typed):
     assert MATCH(typed).status == "not_modelled"
 
 
+@pytest.mark.parametrize("typed", ["kolikuttu", "sini kesel mila", "anamalu kesel", "කෝලිකුට්ටු",
+                                   "banana kolikuttu", "kolikuttu banana", "கதலி"])
+def test_banana_varieties_we_do_not_have_point_to_sour_banana(typed):
+    m = MATCH(typed)
+    assert (m.status, m.crop) == ("other_banana", "Banana (Sour)")
+
+
+def test_plain_banana_and_sugar_are_not_other_bananas():
+    assert MATCH("kesel").status == "found" and MATCH("ambul kesel").status == "found"
+    assert MATCH("seeni").status != "other_banana"
+
+
 def test_nonsense_is_unknown():
     for typed in ("qzxwv", "mila keeyada", "👍", ""):
         assert MATCH(typed).status == "unknown"
@@ -87,7 +99,8 @@ def test_every_crop_has_names_in_all_three_languages_and_singlish():
 
 def test_no_spelling_means_two_things():
     seen: dict[str, str] = {}
-    groups = {**ALIASES["crops"], **ALIASES["not_modelled"]}
+    groups = {**ALIASES["crops"], **ALIASES["not_modelled"],
+              "other bananas": ALIASES["other_bananas"]}
     groups.update({c: [*groups[c], *TEXT["crops"][c].values()] for c in TEXT["crops"]})
     for crop, words in groups.items():
         for w in words:
@@ -96,7 +109,7 @@ def test_no_spelling_means_two_things():
 
 def test_no_word_mixes_scripts():
     words = [w for part in ("crops", "types", "not_modelled")
-             for group in ALIASES[part].values() for w in group]
+             for group in ALIASES[part].values() for w in group] + ALIASES["other_bananas"]
     words += [v for names in TEXT["crops"].values() for v in names.values()]
     for w in words:
         for token in normalise(w).split():
