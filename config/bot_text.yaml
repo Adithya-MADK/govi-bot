@@ -1,0 +1,184 @@
+# All text the Telegram bot shows. Edit freely; restart `govi bot` to see changes.
+#
+#   en = English
+#   si = Sinhala
+#   ta = Tamil   >>> NEEDS REVIEW BY A NATIVE SPEAKER <<<
+#
+# Keep the {placeholders} exactly as they are: the bot fills them in.
+# Words farmers may TYPE are in crop_aliases.yaml (the names below also count).
+
+messages:
+  choose_language:
+    en: "Choose a language"
+    si: "භාෂාවක් තෝරන්න"
+    ta: "ஒரு மொழியைத் தேர்ந்தெடுக்கவும்"
+  welcome:
+    en: "Welcome to Govi Bot 🌾\nI tell you vegetable wholesale prices and what they may be in the coming days.\n\nType the name of a crop, for example: carrot"
+    si: "ගොවි බොට් වෙත සාදරයෙන් පිළිගනිමු 🌾\nඑළවළු තොග මිල සහ ඉදිරි දිනවල මිල කෙසේ විය හැකිද යන්න මම ඔබට කියමි.\n\nබෝගයක නම ටයිප් කරන්න. උදාහරණ: කැරට්"
+    ta: "கோவி பாட்டுக்கு வரவேற்கிறோம் 🌾\nமரக்கறி மொத்த விலைகளையும், வரும் நாட்களில் விலை எப்படி இருக்கலாம் என்பதையும் நான் சொல்கிறேன்.\n\nஒரு பயிரின் பெயரைத் தட்டச்சு செய்யவும். உதாரணம்: கேரட்"
+  help:
+    en: "How to use me:\n1. Type a crop name (Sinhala, Tamil or English), for example: carrot\n2. Choose a market.\n3. I show the latest price, the next market day and next week.\n\n/markets - choose a market first\n/language - change language\n/help - this message\n\nPrices are wholesale prices per kg, from HARTI bulletins."
+    si: "භාවිතා කරන ආකාරය:\n1. බෝගයක නම ටයිප් කරන්න (සිංහල, දෙමළ හෝ ඉංග්‍රීසි). උදාහරණ: කැරට් හෝ carrot\n2. වෙළඳපොළක් තෝරන්න.\n3. අලුත්ම මිල, ඊළඟ වෙළඳ දිනයේ සහ ලබන සතියේ මිල මම පෙන්වමි.\n\n/markets - මුලින්ම වෙළඳපොළ තෝරන්න\n/language - භාෂාව වෙනස් කරන්න\n/help - මේ පණිවිඩය\n\nමිල ගණන් HARTI වාර්තා වලින් ගත් කිලෝවක තොග මිල වේ."
+    ta: "பயன்படுத்தும் முறை:\n1. ஒரு பயிரின் பெயரைத் தட்டச்சு செய்யவும் (சிங்களம், தமிழ் அல்லது ஆங்கிலம்). உதாரணம்: கேரட்\n2. ஒரு சந்தையைத் தேர்ந்தெடுக்கவும்.\n3. கடைசி விலை, அடுத்த சந்தை நாள் மற்றும் அடுத்த வார விலையைக் காட்டுவேன்.\n\n/markets - முதலில் சந்தையைத் தேர்ந்தெடுக்க\n/language - மொழியை மாற்ற\n/help - இந்தச் செய்தி\n\nவிலைகள் HARTI அறிக்கைகளிலிருந்து எடுக்கப்பட்ட ஒரு கிலோவின் மொத்த விலைகள்."
+  choose_type:
+    en: "{crop}: which kind?"
+    si: "{crop}: කුමන වර්ගයද?"
+    ta: "{crop}: எந்த வகை?"
+  choose_market:
+    en: "{crop}: choose a market"
+    si: "{crop}: වෙළඳපොළක් තෝරන්න"
+    ta: "{crop}: ஒரு சந்தையைத் தேர்ந்தெடுக்கவும்"
+  choose_market_first:
+    en: "Choose a market"
+    si: "වෙළඳපොළක් තෝරන්න"
+    ta: "ஒரு சந்தையைத் தேர்ந்தெடுக்கவும்"
+  choose_crop_at_market:
+    en: "{market}: choose a crop"
+    si: "{market}: බෝගයක් තෝරන්න"
+    ta: "{market}: ஒரு பயிரைத் தேர்ந்தெடுக்கவும்"
+  did_you_mean:
+    en: "I did not understand. Did you mean one of these?"
+    si: "මට තේරුණේ නැහැ. මේවායින් එකක්ද?"
+    ta: "எனக்குப் புரியவில்லை. இவற்றில் ஒன்றா?"
+  unknown_crop:
+    en: "Sorry, I do not know that crop. Type a name like carrot, beans or tomato, or use /markets."
+    si: "සමාවන්න, මම ඒ බෝගය හඳුනන්නේ නැහැ. කැරට්, බෝංචි, තක්කාලි වැනි නමක් ටයිප් කරන්න, නැත්නම් /markets භාවිතා කරන්න."
+    ta: "மன்னிக்கவும், அந்தப் பயிர் எனக்குத் தெரியவில்லை. கேரட், போஞ்சி, தக்காளி போன்ற பெயரைத் தட்டச்சு செய்யவும், அல்லது /markets பயன்படுத்தவும்."
+  not_modelled:
+    en: "Sorry, I do not have price estimates for that crop yet."
+    si: "සමාවන්න, ඒ බෝගය සඳහා මිල ඇස්තමේන්තු තවම මා ළඟ නැහැ."
+    ta: "மன்னிக்கவும், அந்தப் பயிருக்கான விலை மதிப்பீடுகள் இன்னும் என்னிடம் இல்லை."
+  title:
+    en: "{crop} - {market}\nWholesale price per kg"
+    si: "{crop} - {market}\nකිලෝවක තොග මිල"
+    ta: "{crop} - {market}\nஒரு கிலோவின் மொத்த விலை"
+  latest_price:
+    en: "Latest price: Rs {price} ({date})"
+    si: "අලුත්ම මිල: රු. {price} ({date})"
+    ta: "கடைசி விலை: ரூ. {price} ({date})"
+  next_day:
+    en: "📅 Next market day: {date}"
+    si: "📅 ඊළඟ වෙළඳ දිනය: {date}"
+    ta: "📅 அடுத்த சந்தை நாள்: {date}"
+  next_week:
+    en: "📅 Next week (7 market days): {date}"
+    si: "📅 ලබන සතිය (වෙළඳ දින 7කින්): {date}"
+    ta: "📅 அடுத்த வாரம் (7 சந்தை நாட்கள்): {date}"
+  most_likely:
+    en: "Most likely: Rs {price}"
+    si: "බොහෝ විට: රු. {price}"
+    ta: "பெரும்பாலும்: ரூ. {price}"
+  likely_between:
+    en: "Likely between Rs {low} and Rs {high}"
+    si: "රු. {low} සහ රු. {high} අතර වීමට ඉඩ ඇත"
+    ta: "ரூ. {low} முதல் ரூ. {high} வரை இருக்கக்கூடும்"
+  almost_surely:
+    en: "Almost surely between Rs {low} and Rs {high}"
+    si: "බොහෝ දුරට නිසැකවම රු. {low} සහ රු. {high} අතර"
+    ta: "கிட்டத்தட்ட நிச்சயமாக ரூ. {low} முதல் ரூ. {high} வரை"
+  trend_up:
+    en: "⬆️ The price looks likely to go up."
+    si: "⬆️ මිල ඉහළ යා හැකි බව පෙනේ."
+    ta: "⬆️ விலை உயரக்கூடும் போலத் தெரிகிறது."
+  trend_down:
+    en: "⬇️ The price looks likely to go down."
+    si: "⬇️ මිල පහළ යා හැකි බව පෙනේ."
+    ta: "⬇️ விலை குறையக்கூடும் போலத் தெரிகிறது."
+  trend_same:
+    en: "➡️ The price looks likely to stay about the same."
+    si: "➡️ මිල බොහෝ දුරට එලෙසම පවතිනු ඇති බව පෙනේ."
+    ta: "➡️ விலை ஏறக்குறைய அப்படியே இருக்கக்கூடும்."
+  stable:
+    en: "➡️ This price is expected to stay close to the last price."
+    si: "➡️ මිල අවසන් මිලට ආසන්නව පවතිනු ඇතැයි අපේක්ෂා කෙරේ."
+    ta: "➡️ விலை கடைசி விலைக்கு அருகிலேயே இருக்கும் என எதிர்பார்க்கப்படுகிறது."
+  disclaimer:
+    en: "ℹ️ These are estimates, not guarantees. Price source: HARTI."
+    si: "ℹ️ මේවා ඇස්තමේන්තු පමණි, සහතිකයක් නොවේ. මිල මූලාශ්‍රය: HARTI."
+    ta: "ℹ️ இவை மதிப்பீடுகள் மட்டுமே, உத்தரவாதம் அல்ல. விலை மூலம்: HARTI."
+  old_model:
+    en: "⚠️ My forecasting has not been updated for a while, so these estimates may be less reliable."
+    si: "⚠️ මගේ අනාවැකි ක්‍රමය ටික කලකින් යාවත්කාලීන කර නැති නිසා මේ ඇස්තමේන්තු අඩු විශ්වාසදායක විය හැක."
+    ta: "⚠️ எனது கணிப்பு முறை சில காலமாகப் புதுப்பிக்கப்படவில்லை, எனவே இந்த மதிப்பீடுகள் நம்பகத்தன்மை குறைவாக இருக்கலாம்."
+  no_recent_price:
+    en: "I have no recent price for this, so I cannot estimate the coming days."
+    si: "මේ සඳහා මෑතකාලීන මිලක් මා ළඟ නැති නිසා ඉදිරි දිනවල මිල ඇස්තමේන්තු කළ නොහැක."
+    ta: "இதற்கு அண்மைய விலை என்னிடம் இல்லை, எனவே வரும் நாட்களின் விலையை மதிப்பிட முடியாது."
+  last_known_price:
+    en: "Last price I have: Rs {price} ({date})"
+    si: "මා ළඟ ඇති අවසන් මිල: රු. {price} ({date})"
+    ta: "என்னிடம் உள்ள கடைசி விலை: ரூ. {price} ({date})"
+  error:
+    en: "Sorry, something went wrong. Please try again in a little while."
+    si: "සමාවන්න, දෝෂයක් ඇති විය. කරුණාකර ටික වේලාවකින් නැවත උත්සාහ කරන්න."
+    ta: "மன்னிக்கவும், ஏதோ தவறு நடந்தது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்."
+
+# Date as shown to farmers, e.g. "Friday 18 December"
+date_format:
+  en: "{weekday} {day} {month}"
+  si: "{month} {day}, {weekday}"
+  ta: "{month} {day}, {weekday}"
+
+weekdays:  # Monday first
+  en: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+  si: [සඳුදා, අඟහරුවාදා, බදාදා, බ්‍රහස්පතින්දා, සිකුරාදා, සෙනසුරාදා, ඉරිදා]
+  ta: [திங்கள், செவ்வாய், புதன், வியாழன், வெள்ளி, சனி, ஞாயிறு]
+
+months:
+  en: [January, February, March, April, May, June, July, August, September, October, November, December]
+  si: [ජනවාරි, පෙබරවාරි, මාර්තු, අප්‍රේල්, මැයි, ජූනි, ජූලි, අගෝස්තු, සැප්තැම්බර්, ඔක්තෝබර්, නොවැම්බර්, දෙසැම්බර්]
+  ta: [ஜனவரி, பெப்ரவரி, மார்ச், ஏப்ரல், மே, ஜூன், ஜூலை, ஆகஸ்ட், செப்டம்பர், ஒக்டோபர், நவம்பர், டிசம்பர்]
+
+crops:
+  Ash Plantain:   {en: Ash Plantain, si: අළු කෙසෙල්, ta: சாம்பல் வாழைக்காய்}
+  Banana (Sour):  {en: Sour Banana, si: ඇඹුල් කෙසෙල්, ta: புளி வாழைப்பழம்}
+  Beans:          {en: Beans, si: බෝංචි, ta: போஞ்சி}
+  Beetroot:       {en: Beetroot, si: බීට්රූට්, ta: பீட்ரூட்}
+  Big Onion:      {en: Big Onion, si: ලොකු ළූනු, ta: பெரிய வெங்காயம்}
+  Bitter Gourd:   {en: Bitter Gourd, si: කරවිල, ta: பாகற்காய்}
+  Brinjal:        {en: Brinjal, si: වම්බටු, ta: கத்தரிக்காய்}
+  Cabbage:        {en: Cabbage, si: ගෝවා, ta: கோவா}
+  Capsicum:       {en: Capsicum, si: මාළු මිරිස්, ta: கறி மிளகாய்}
+  Carrot:         {en: Carrot, si: කැරට්, ta: கேரட்}
+  Cucumber:       {en: Cucumber, si: පිපිඤ්ඤා, ta: வெள்ளரிக்காய்}
+  Drumstick:      {en: Drumstick, si: මුරුංගා, ta: முருங்கைக்காய்}
+  Elabatu:        {en: Elabatu, si: එළබටු, ta: வட்டுக்கத்தரிக்காய்}
+  Green Chilli:   {en: Green Chilli, si: අමු මිරිස්, ta: பச்சை மிளகாய்}
+  Knolkhol:       {en: Knolkhol, si: නෝකෝල්, ta: நோக்கோல்}
+  Ladies Fingers: {en: Ladies Fingers, si: බණ්ඩක්කා, ta: வெண்டைக்காய்}
+  Leeks:          {en: Leeks, si: ලීක්ස්, ta: லீக்ஸ்}
+  Lime:           {en: Lime, si: දෙහි, ta: தேசிக்காய்}
+  Long Beans:     {en: Long Beans, si: මෑ කරල්, ta: பயற்றங்காய்}
+  Manioc:         {en: Manioc, si: මඤ්ඤොක්කා, ta: மரவள்ளிக்கிழங்கு}
+  Papaw:          {en: Papaw, si: ගස්ලබු, ta: பப்பாளி}
+  Potato:         {en: Potato, si: අල, ta: உருளைக்கிழங்கு}
+  Pumpkin:        {en: Pumpkin, si: වට්ටක්කා, ta: பூசணிக்காய்}
+  Radish:         {en: Radish, si: රාබු, ta: முள்ளங்கி}
+  Ridge Gourd:    {en: Ridge Gourd, si: වැටකොළු, ta: பீர்க்கங்காய்}
+  Snake Gourd:    {en: Snake Gourd, si: පතෝල, ta: புடலங்காய்}
+  Sweet Potato:   {en: Sweet Potato, si: බතල, ta: வற்றாளைக்கிழங்கு}
+  Tomato:         {en: Tomato, si: තක්කාලි, ta: தக்காளி}
+
+# Kinds of one crop, keyed "commodity|variety" as in the price data
+types:
+  "Potato (Imported)|":       {en: Imported, si: ආනයනික, ta: இறக்குமதி}
+  "Potato (Local)|N'Eliya":   {en: Nuwara Eliya, si: නුවරඑළිය, ta: நுவரெலியா}
+  "Potato (Local)|Welimada":  {en: Welimada, si: වැලිමඩ, ta: வெலிமடை}
+  "Big Onion (Imported)|":    {en: Imported, si: ආනයනික, ta: இறக்குமதி}
+  "Big Onion (Local)|":       {en: Local, si: දේශීය, ta: உள்ளூர்}
+  "Cabbage|Kandy":            {en: Kandy, si: මහනුවර, ta: கண்டி}
+  "Cabbage|N'Eliya":          {en: Nuwara Eliya, si: නුවරඑළිය, ta: நுவரெலியா}
+  "Beetroot|":                {en: Ordinary, si: සාමාන්‍ය, ta: சாதாரண}
+  "Beetroot|N'Eliya":         {en: Nuwara Eliya, si: නුවරඑළිය, ta: நுவரெலியா}
+
+markets:
+  Bandarawela:     {en: Bandarawela, si: බණ්ඩාරවෙල, ta: பண்டாரவளை}
+  Dambulla:        {en: Dambulla, si: දඹුල්ල, ta: தம்புள்ளை}
+  Kandy:           {en: Kandy, si: මහනුවර, ta: கண்டி}
+  Keppetipola:     {en: Keppetipola, si: කැප්පෙටිපොළ, ta: கெப்பெட்டிப்பொல}
+  Meegoda:         {en: Meegoda, si: මීගොඩ, ta: மீகொடை}
+  Norochchole:     {en: Norochchole, si: නොරොච්චෝලේ, ta: நுரைச்சோலை}
+  Nuwara Eliya:    {en: Nuwara Eliya, si: නුවරඑළිය, ta: நுவரெலியா}
+  Peliyagoda:      {en: Peliyagoda (Colombo), si: පෑලියගොඩ (කොළඹ), ta: பேலியகொடை (கொழும்பு)}
+  Thambuththegama: {en: Thambuththegama, si: තඹුත්තේගම, ta: தம்புத்தேகம}
+  Veyangoda:       {en: Veyangoda, si: වේයන්ගොඩ, ta: வெயாங்கொடை}
