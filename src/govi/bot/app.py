@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import logging
 import re
 
@@ -18,11 +19,10 @@ from telegram.ext import (
 
 from govi.bot.messages import LANGUAGE_NAMES, LANGUAGES, Texts, format_answer
 from govi.bot.names import SOUR_BANANA, Matcher, crop_of, default_matcher, load_yaml
-from govi.bot.service import ForecastService
+from govi.bot.snapshot import SnapshotFile
 from govi.bot.storage import Storage
 
 log = logging.getLogger("govi.bot")
-REFRESH_SECONDS = 60    # the service itself decides whether anything needs recomputing
 
 
 class RedactingFormatter(logging.Formatter):
@@ -63,7 +63,7 @@ LANGUAGE_KEYBOARD = keyboard([(LANGUAGE_NAMES[x], f"lang:{x}") for x in LANGUAGE
 
 
 class GoviBot:
-    def __init__(self, service: ForecastService, storage: Storage, texts: Texts | None = None,
+    def __init__(self, service: SnapshotFile, storage: Storage, texts: Texts | None = None,
                  matcher: Matcher | None = None):
         self.service = service
         self.storage = storage
@@ -194,7 +194,10 @@ class GoviBot:
             return
         self.storage.log_usage(lang, "answered" if a.outlooks else "no_recent_price",
                                crop=crop_of(commodity), kind=kind, market=market)
-        await self.reply(update, format_answer(a, lang, self.texts))
+        snap = await self.snapshot()
+        made_on = snap.issue_date if snap.issue_date and snap.issue_date < dt.date.today() \
+            else None
+        await self.reply(update, format_answer(a, lang, self.texts, made_on))
 
     async def error(self, update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
         log.error("could not handle a message", exc_info=context.error)
@@ -202,33 +205,17 @@ class GoviBot:
             await self.reply(update, self.texts.msg("error", self.lang(update)))
 
 
-async def keep_fresh(bot: GoviBot) -> None:
-    """Recompute forecasts after midnight or new data, so that no farmer has to wait for it."""
-    while True:
-        await asyncio.sleep(REFRESH_SECONDS)
-        try:
-            await bot.snapshot()
-        except Exception:  # noqa: BLE001 - try again next time
-            log.exception("could not refresh forecasts")
-
-
 def build_application(token: str, bot: GoviBot) -> Application:
-    tasks: list[asyncio.Task] = []
-
     async def warm_up(_: Application) -> None:
-        log.info("preparing today's forecasts, about a minute")
         try:
-            await bot.snapshot()
-        except Exception:  # noqa: BLE001 - the bot still starts; questions retry
-            log.exception("could not prepare forecasts; is the database running?")
-        tasks.append(asyncio.create_task(keep_fresh(bot)))
+            snap = await bot.snapshot()
+            log.info("forecasts for %s (model %s), %d series", snap.issue_date,
+                     snap.model_version, len(snap.series))
+        except FileNotFoundError:
+            log.error("no forecasts file: run `govi forecast-all`")
         log.info("bot is running; press Ctrl+C to stop")
 
-    async def stop(_: Application) -> None:
-        for t in tasks:
-            t.cancel()
-
-    app = Application.builder().token(token).post_init(warm_up).post_shutdown(stop).build()
+    app = Application.builder().token(token).post_init(warm_up).build()
     app.add_handler(CommandHandler("start", bot.start))
     app.add_handler(CommandHandler("help", bot.help))
     app.add_handler(CommandHandler("markets", bot.markets))
@@ -243,7 +230,7 @@ def run(token: str) -> None:
     """Start polling until Ctrl+C. Errors are re-raised without the token in them."""
     protect_token(token)
     try:
-        app = build_application(token, GoviBot(ForecastService(), Storage()))
+        app = build_application(token, GoviBot(SnapshotFile(), Storage()))
         app.run_polling(allowed_updates=[Update.MESSAGE, Update.CALLBACK_QUERY])
     except Exception as e:  # noqa: BLE001 - Telegram's errors can quote the token
         message = f"{type(e).__name__}: {e}".replace(token, "<token>")

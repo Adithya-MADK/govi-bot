@@ -128,6 +128,22 @@ def test_forecast_ignores_everything_after_the_cutoff(trained):
     assert a["y"].notna().any()          # the actual is attached when already known
 
 
+def test_forecast_needs_only_the_last_year_of_history(trained):
+    """The bot loads the last HISTORY_DAYS (800) only; even 400 days give identical forecasts."""
+    from govi.bot.service import HISTORY_DAYS
+    panel, weather, saved, until = trained
+    issue = until + pd.Timedelta(days=1)
+    series = saved.series[["commodity", "variety", "market"]]
+    full = live.forecast(saved, panel, weather, issue, series)
+    since = issue - pd.Timedelta(days=400)
+    short = live.forecast(saved, panel[panel["date"] >= since], weather[weather["date"] >= since],
+                          issue, series)
+    cols = ["point", "model_point", "p0", "target_date",
+            *[c for c in full if c[:2] in ("lo", "hi")]]
+    assert HISTORY_DAYS >= 400 and len(full) == len(short) > 0
+    pd.testing.assert_frame_equal(full[cols], short[cols])
+
+
 def test_forecast_uses_the_policy(trained):
     panel, weather, saved, until = trained
     issue = until + pd.Timedelta(days=1)

@@ -530,14 +530,28 @@ def predict_cmd(
         typer.echo(f"\nsaved {n} predictions")
 
 
+@app.command("forecast-all")
+def forecast_all(date: str = typer.Option("today", "--date", help="Issue date (YYYY-MM-DD)")):
+    """Forecast every modelled series and save them for the bot (data/bot/forecasts.json)."""
+    from govi.bot.service import write_forecasts
+    snap = write_forecasts(_date(date))
+    typer.echo(f"forecasts for {snap.issue_date} with model {snap.model_version}: "
+               f"{len(snap.fresh)} of {len(snap.series)} series have a recent price")
+
+
 @app.command("bot")
 def bot_cmd() -> None:
-    """Start the Telegram bot (long polling). Needs TELEGRAM_BOT_TOKEN in .env."""
+    """Start the Telegram bot (long polling). Needs TELEGRAM_BOT_TOKEN in .env and the forecasts
+    file from `govi forecast-all`."""
     from govi.bot.app import run
+    from govi.bot.snapshot import FORECASTS_FILE
     from govi.config import settings
     token = settings.telegram_bot_token.get_secret_value().strip()
     if not token:
         typer.echo("TELEGRAM_BOT_TOKEN is empty: add it to .env", err=True)
+        raise typer.Exit(1)
+    if not FORECASTS_FILE.exists():
+        typer.echo("no forecasts yet: run `govi forecast-all` first", err=True)
         raise typer.Exit(1)
     try:
         run(token)

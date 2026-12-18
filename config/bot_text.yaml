@@ -104,6 +104,10 @@ messages:
     en: "⚠️ My forecasting has not been updated for a while, so these estimates may be less reliable."
     si: "⚠️ මගේ අනාවැකි ක්‍රමය ටික කලකින් යාවත්කාලීන කර නැති නිසා මේ ඇස්තමේන්තු අඩු විශ්වාසදායක විය හැක."
     ta: "⚠️ எனது கணிப்பு முறை சில காலமாகப் புதுப்பிக்கப்படவில்லை, எனவே இந்த மதிப்பீடுகள் நம்பகத்தன்மை குறைவாக இருக்கலாம்."
+  old_forecast:
+    en: "⚠️ These estimates were made on {date} and have not been updated since."
+    si: "⚠️ මේ ඇස්තමේන්තු {date} දින සාදන ලද අතර ඉන් පසු යාවත්කාලීන කර නැත."
+    ta: "⚠️ இந்த மதிப்பீடுகள் {date} அன்று தயாரிக்கப்பட்டவை; அதன் பின் புதுப்பிக்கப்படவில்லை."
   no_recent_price:
     en: "I have no recent price for this, so I cannot estimate the coming days."
     si: "මේ සඳහා මෑතකාලීන මිලක් මා ළඟ නැති නිසා ඉදිරි දිනවල මිල ඇස්තමේන්තු කළ නොහැක."

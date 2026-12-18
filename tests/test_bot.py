@@ -1,16 +1,18 @@
-"""Bot replies, the forecast cache, storage and token safety. No network and no database."""
+"""Bot replies, the forecasts file, storage and token safety. No network and no database."""
 
 import asyncio
 import datetime as dt
 import json
 import logging
 import string
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
-from govi.bot import service
+from govi.bot import service, snapshot
 from govi.bot.app import GoviBot, RedactingFormatter
 from govi.bot.messages import LANGUAGES, Answer, Outlook, Texts, format_answer, trend
 from govi.bot.names import load_yaml
@@ -84,7 +86,8 @@ def test_every_message_exists_in_every_language_with_the_same_placeholders():
 def fake_saved(until="2026-12-15"):
     series = pd.DataFrame({"commodity": ["Carrot", "Lime", "Lime"], "variety": ["", "", ""],
                            "market": ["Dambulla", "Dambulla", "Kandy"]})
-    return SimpleNamespace(series=series, manifest={"lag_days": 1}, until=pd.Timestamp(until))
+    return SimpleNamespace(series=series, manifest={"lag_days": 1, "version": "v1"},
+                           until=pd.Timestamp(until))
 
 
 def fake_forecast(saved, panel, weather, issue, series):
@@ -120,36 +123,40 @@ def test_snapshot_marks_stable_and_keeps_the_last_price_where_data_is_old(monkey
 def test_markets_are_ordered_by_importance():
     markets = ["Bandarawela", "Kandy", "Nuwara Eliya", "Keppetipola", "Meegoda", "Peliyagoda",
                "Dambulla", "Veyangoda"]
-    assert sorted(markets, key=service.market_rank) == [
+    assert sorted(markets, key=snapshot.market_rank) == [
         "Dambulla", "Peliyagoda", "Meegoda", "Keppetipola", "Nuwara Eliya", "Bandarawela",
         "Kandy", "Veyangoda"]
 
 
-def test_forecasts_are_cached_until_the_day_or_data_changes(monkeypatch, tmp_path):
-    (tmp_path / "LATEST").write_text("v1", encoding="utf-8")
-    built = []
-    monkeypatch.setattr(service.live, "load", lambda *a: None)
-    monkeypatch.setattr(service, "build_snapshot", lambda *a: built.append(1) or object())
-    state = {"today": TODAY, "now": 0.0, "newest": TODAY}
-    s = service.ForecastService(tmp_path, today=lambda: state["today"],
-                                clock=lambda: state["now"], newest=lambda: state["newest"],
-                                data=lambda: (None, None))
-    s.snapshot()
-    state["newest"] = TODAY + dt.timedelta(days=1)
-    s.snapshot()                      # not looked at again yet
-    assert len(built) == 1
-    state["now"] = service.RECHECK_SECONDS + 1
-    s.snapshot()
-    assert len(built) == 2
-    state["today"] = TODAY + dt.timedelta(days=1)
-    s.snapshot()
-    assert len(built) == 3
-    # while another thread is rebuilding, today's previous forecasts answer at once
-    state["now"] += service.RECHECK_SECONDS + 1
-    state["newest"] += dt.timedelta(days=1)
-    with s._lock:
-        assert s.snapshot() is not None
-    assert len(built) == 3
+def test_forecasts_file_round_trip_and_reload(monkeypatch, tmp_path):
+    monkeypatch.setattr(service.live, "forecast", fake_forecast)
+    snap = service.build_snapshot(fake_saved(), PANEL, None, TODAY)
+    path = tmp_path / "forecasts.json"
+    snap.save(path)
+    f = snapshot.SnapshotFile(path)
+    back = f.snapshot()
+    assert back.answers == snap.answers and back.series == snap.series
+    assert (back.issue_date, back.model_version) == (TODAY, "v1")
+    assert f.snapshot() is back                      # unchanged file: not read again
+    snapshot.Snapshot(snap.series[:1], {snap.series[0]: snap.answers[snap.series[0]]},
+                      TODAY + dt.timedelta(days=1), "v2").save(path)
+    assert f.snapshot().model_version == "v2"
+    with pytest.raises(FileNotFoundError):
+        snapshot.SnapshotFile(tmp_path / "missing.json").snapshot()
+
+
+def test_old_forecasts_say_when_they_were_made():
+    made = TODAY - dt.timedelta(days=3)
+    text = format_answer(answer(outlook()), "en", TEXTS, made_on=made)
+    assert TEXTS.msg("old_forecast", "en", date=TEXTS.date(made, "en")) in text
+    assert "made on" not in format_answer(answer(outlook()), "en", TEXTS)
+
+
+def test_the_bot_does_not_load_pandas_or_lightgbm():
+    code = ("import sys, govi.bot.app; "
+            "print(sorted(m for m in ('pandas', 'lightgbm', 'sqlalchemy') if m in sys.modules))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"
 
 
 def test_storage_keeps_no_user_id(tmp_path):

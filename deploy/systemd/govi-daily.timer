@@ -1,0 +1,9 @@
+[Unit]
+Description=Govi Bot daily update and forecasts
+
+[Timer]
+OnCalendar=*-*-* 19:00 Asia/Colombo
+Persistent=true
+
+[Install]
+WantedBy=timers.target
