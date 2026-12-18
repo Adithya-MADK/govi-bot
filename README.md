@@ -307,6 +307,23 @@ Register-ScheduledTask -TaskName "govi train-weekly" -Action $action -Trigger $t
 - **Future market days.** Market days after the newest data are projected from the weekdays the market usually trades.
 - **Historical dates.** A forecast for a past date uses the current model. For an honest check of a past date, train with `--until`.
 
+## Phase 3: Telegram bot (first version)
+
+Farmers type a crop name in Sinhala, Tamil, English or Sinhala in English letters ("carrot mila keeyada"), pick a market, and get the latest HARTI wholesale price, the next market day and 7 market days ahead, in their language.
+
+```sh
+# .env: TELEGRAM_BOT_TOKEN=<token from @BotFather>
+docker compose up -d
+uv run govi bot      # long polling; runs while this window is open
+```
+
+- Needs a trained model (`govi train`). At startup it computes all forecasts (about a minute), then refreshes them in the background after midnight and when `update-daily` adds prices.
+- All bot text is in [config/bot_text.yaml](config/bot_text.yaml); the words farmers can type are in [config/crop_aliases.yaml](config/crop_aliases.yaml). **The Tamil needs review by a native speaker.** Restart the bot after editing.
+- Market buttons only show crop and market pairs with a price in the last 14 days, starting with Dambulla, Peliyagoda (Colombo), Meegoda, Keppetipola and Nuwara Eliya.
+- Of the bananas, only sour banana (ambul) is forecast. HARTI's daily bulletin also has Kolikuttu and Seeni per kg (Peliyagoda and Kandy), and Anamalu per fruit; the weekly bulletin adds Ambun per fruit. These are not parsed yet.
+- "Up" or "down" means the forecast is at least 3% from the latest price. Crops where the model is no better than the last price are described as expected to stay close to it.
+- `data/bot/usage.jsonl` records each question (time, crop, type, market, language, outcome) without names, user ids or typed text. `data/bot/users.json` keeps each user's language under a salted hash.
+
 ## Roadmap
 
 | Phase | Goal | Status |
@@ -314,7 +331,7 @@ Register-ScheduledTask -TaskName "govi train-weekly" -Action $action -Trigger $t
 | 0 | Data foundation: CBSL, Dambulla, weather, HARTI investigation | Done |
 | 1 | **Price prediction**: 1- and 7-day forecasts with calibrated ranges, honest backtest | **Current** |
 | Then | **Best-market advice**: where to sell, using prices and market locations | Planned |
-| Later | **Sinhala and Tamil bot** that farmers can ask in their own language | Planned |
+| 3 | **Sinhala and Tamil bot** that farmers can ask in their own language | First version |
 
 HARTI's daily bulletins give these phases day-by-day prices for more markets.
 

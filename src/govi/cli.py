@@ -530,6 +530,22 @@ def predict_cmd(
         typer.echo(f"\nsaved {n} predictions")
 
 
+@app.command("bot")
+def bot_cmd() -> None:
+    """Start the Telegram bot (long polling). Needs TELEGRAM_BOT_TOKEN in .env."""
+    from govi.bot.app import run
+    from govi.config import settings
+    token = settings.telegram_bot_token.get_secret_value().strip()
+    if not token:
+        typer.echo("TELEGRAM_BOT_TOKEN is empty: add it to .env", err=True)
+        raise typer.Exit(1)
+    try:
+        run(token)
+    except RuntimeError as e:
+        typer.echo(f"bot stopped: {e}", err=True)
+        raise typer.Exit(1) from None
+
+
 @app.command("tune")
 def tune(lag: int = typer.Option(1, help="Days until prices are published"),
          out_dir: str = typer.Option("reports", "--out")) -> None:

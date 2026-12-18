@@ -1,0 +1,135 @@
+# Words farmers may type for each crop: English, Singlish (Sinhala in English letters), Sinhala and
+# Tamil, with common spellings. The display names in bot_text.yaml count too.
+# Matching ignores case, punctuation and extra spaces. Tamil spellings need a native speaker.
+
+# Ignored anywhere in a message ("carrot mila keeyada" -> carrot)
+filler:
+  [price, prices, rate, rates, today, tomorrow, what, is, the, of, how, much, in, at, for, please,
+   mila, milak, milada, miladha, ada, adha, heta, hetata, kochchara, kochara, koccharada, kochcharada,
+   kocharada, kiyada, kiyata, keeyada, keyada, keeyak, kiyak, gana, gaana, ganan, eka, eke, ekak,
+   kilo, kg, wala, dan, danata, mokakda,
+   මිල, මිලක්, අද, හෙට, කීයද, කොච්චර, කොච්චරද, ගණන, ගාන, එක, කිලෝ, කිලෝවක්,
+   விலை, இன்று, நாளை, என்ன, எவ்வளவு, கிலோ]
+
+crops:
+  Ash Plantain:
+    [ash plantain, ash plantains, plantain, alu kesel, alukesel, alu kehel, alukehel, alu kasel,
+     alu kesal, வாழைக்காய், அளு කෙසෙල්, අලු කෙසෙල්, අළුකෙසෙල්]
+  Banana (Sour):
+    [banana, bananas, sour banana, ambul, ambul kesel, ambulkesel, abul kesel, ambul kehel,
+     embul, embul kesel, ambul banana, அம்புல்,
+     kesel, kehel, කෙසෙල්, ඇඹුල්, வாழைப்பழம்]
+  Beans:
+    [bean, beans, green beans, bonchi, bonchy, bonci, boanchi, bonji, bonchee, bonchiya, beens, bins,
+     බෝන්චි, බෝංචි කරල්, பீன்ஸ்]
+  Beetroot:
+    [beetroot, beet root, beetrut, beet rut, beetroot ala, bitroot, bit root, beet, biitroot, beetrooth,
+     rathu ala, බීට්, බිට්රූට්, බීට් රූට්, பீற்றூட்]
+  Big Onion:
+    [big onion, onion, onions, lunu, luunu, loku lunu, loku luunu, lokulunu, b lunu, bombay lunu,
+     bombai lunu, bombay onion, ළූනු, ලූනු, ලොකු ලූනු, බොම්බයි ලූනු, வெங்காயம், பம்பாய் வெங்காயம்]
+  Bitter Gourd:
+    [bitter gourd, bittergourd, karawila, karavila, karivila, karawla, karawela, kariwila, karawilla,
+     பாவக்காய், பாகல்]
+  Brinjal:
+    [brinjal, brinjals, brinjol, eggplant, egg plant, wambatu, wambotu, vambatu, wambatuu, wambatta,
+     wambutu, vambotu, batu, வழுதுணங்காய், கத்தரி]
+  Cabbage:
+    [cabbage, cabbages, cabage, cabbege, gowa, goowa, gova, gowwa, gouva, gowa gediya, ගෝවා ගෙඩි,
+     முட்டைக்கோஸ், கோவா]
+  Capsicum:
+    [capsicum, capsicam, capcicum, bell pepper, malu miris, maalu miris, malumiris, malu mirisa,
+     maalu mirs, குடைமிளகாய், கறிமிளகாய்]
+  Carrot:
+    [carrot, carrots, carot, carret, carat, karat, karot, karrot, kerat, karat ala, kerat ala,
+     caret, කැරැට්, කැරොට්, කැරට් අල, கரட், காரட்]
+  Cucumber:
+    [cucumber, pipinna, pipinya, pipingna, pipingnya, pipinja, pipinnya, pipigna, pipinnga,
+     පිපිඤ්ඤ, පිපිංඥා, வெள்ளரி]
+  Drumstick:
+    [drumstick, drum stick, drumsticks, murunga, muranga, murunga karal, moringa, මුරුංගා කරල්,
+     முருங்கை, முருங்கக்காய்]
+  Elabatu:
+    [elabatu, ela batu, elabattu, elawatu, එල බටු, එළ බටු, வட்டுக்கத்தரி]
+  Green Chilli:
+    [green chilli, green chili, green chillies, chilli, chili, miris, mirs, amu miris, amumiris,
+     amu mirisa, මිරිස්, අමුමිරිස්, மிளகாய், பச்சைமிளகாய்]
+  Knolkhol:
+    [knolkhol, knol khol, knolkol, nolkol, nol kol, nokol, nokal, nolcol, kohlrabi, gowa ala,
+     නොකෝල්, නෝල්කෝල්, நூல்கோல்]
+  Ladies Fingers:
+    [ladies fingers, ladies finger, ladys finger, lady finger, okra, bandakka, bandakkaa, bandaka,
+     bandekka, bandhakka, bandakke, වැන්ඩිකොළු, வெண்டிக்காய், வெண்டி]
+  Leeks:
+    [leeks, leek, liks, leaks, leeks kola, liks kola, lees, ලීක්, லீக்ஸ்]
+  Lime:
+    [lime, limes, dehi, dehi gediya, dehy, தேசி, எலுமிச்சை, எலுமிச்சம்பழம்]
+  Long Beans:
+    [long beans, long bean, mekaral, me karal, maa karal, mae karal, makaral, mekarel, meekaral,
+     මෑකරල්, මේ කරල්, பயத்தங்காய்]
+  Manioc:
+    [manioc, cassava, manyokka, manyokkaa, mannyokka, maiyokka, mayyokka, manyoka, manioka,
+     මයියොක්කා, මඤ්ඤොක්ක, மரவள்ளி]
+  Papaw:
+    [papaw, papaya, pawpaw, papol, gaslabu, gas labu, gaslaboo, gas lebu, පැපොල්, ගස් ලබු,
+     பப்பாசி, பப்பாளிப்பழம்]
+  Potato:
+    [potato, potatoes, potatoe, ala, alaa, arthapal, artapal, ala gediya, අල, අර්තාපල්, අලගෙඩි,
+     உருளைக் கிழங்கு, உருளை]
+  Pumpkin:
+    [pumpkin, pumkin, pumpkins, wattakka, vattakka, watakka, vatakka, wattaka, wattakkaa, watakkaa,
+     வட்டக்காய், பூசணி]
+  Radish:
+    [radish, raddish, rabu, raabu, raboo, rabuu, රාබූ, முள்ளங்கிக்கிழங்கு]
+  Ridge Gourd:
+    [ridge gourd, ridgegourd, luffa, wetakolu, watakolu, wetakola, watakola, vetakolu, wetakoluu,
+     wetakollu, වැටකොලු, பீர்க்கு]
+  Snake Gourd:
+    [snake gourd, snakegourd, pathola, patola, pathole, pathol, pathhola, පතෝලා, புடோல், புடல்]
+  Sweet Potato:
+    [sweet potato, sweetpotato, sweet potatoes, bathala, batala, bathal, bathala ala, බතල අල,
+     சர்க்கரைவள்ளி, சர்க்கரை வள்ளிக்கிழங்கு, வத்தாளைக்கிழங்கு]
+  Tomato:
+    [tomato, tomatoes, thakkali, takkali, thakkaali, thakali, takali, thakkalee, thakkaly, tomatto,
+     தக்காளிப்பழம்]
+
+# Words that mean one particular kind, keyed "commodity|variety": no type question is asked
+types:
+  "Potato (Imported)|":
+    [imported potato, imported ala, rata ala, pitarata ala, රට අල, ආනයනික අල]
+  "Potato (Local)|N'Eliya":
+    [nuwara eliya potato, nuwara eliya ala, nuwaraeliya ala, නුවරඑළිය අල]
+  "Potato (Local)|Welimada":
+    [welimada potato, welimada ala, වැලිමඩ අල]
+  "Big Onion (Imported)|":
+    [imported onion, imported big onion, rata lunu, rata loku lunu, pitarata lunu, රට ලූනු]
+  "Big Onion (Local)|":
+    [local big onion, lanka lunu, lanka loku lunu, ලංකා ලොකු ලූනු]
+
+# Banana varieties without estimates: the bot says it only has sour banana and offers it.
+# ("seeni" / "sini" alone also means sugar, so they count only with "kesel" or "banana".)
+other_bananas:
+  [kolikuttu, koli kuttu, kolikottu, kolikuttu kesel, kolikuttu kehel, kolikuttu banana,
+   anamalu, ana malu, anamalu kesel, anamalu banana, seeni kesel, sini kesel, seeni kehel,
+   sini kehel, seeni banana, sini banana, ambun, ambun kesel, ambun banana, rathambala,
+   rath kesel, rathu kesel, red banana, suwandel, suwandal, puwalu, cavendish,
+   කෝලිකුට්ටු, ආනමාලු, සීනි කෙසෙල්, අඹුං, රතඹල, රත් කෙසෙල්, සුවඳැල්, පුවාළු,
+   கதலி, செவ்வாழை, இதரை]
+
+# Real crops without estimates: the bot says so and does not guess a similar one
+not_modelled:
+  Red Onion:
+    [red onion, red onions, rathu lunu, rathu luunu, ratu lunu, rathulunu, රතු ලූනු, රතු ළූනු,
+     சின்ன வெங்காயம், சிவப்பு வெங்காயம்]
+  Cooking Melon: [kekiri, kakiri, කැකිරි]
+  Thumba Karawila: [thumba karawila, thumbakarawila, තුඹ කරවිල]
+  Thibbatu: [thibbatu, tibbatu, තිබ්බටු]
+  Cauliflower: [cauliflower, gowa mal, mal gowa, මල් ගෝවා]
+  Butternut Squash: [butternut, butternut squash, butter nut]
+  Butter Beans: [butter beans, butter bean, bata bonchi]
+  Winged Bean: [winged bean, dambala, දඹල, சிறகவரை]
+  Bird Chilli: [bird chilli, nai miris, kochchi miris, නයි මිරිස්]
+  Garlic: [garlic, sudu lunu, sudulunu, සුදු ලූනු, பூண்டு, உள்ளி]
+  Ginger: [ginger, inguru, ඉඟුරු, இஞ்சி]
+  Coconut: [coconut, pol, පොල්, தேங்காய்]
+  Rice: [rice, haal, hal, සහල්, හාල්, அரிசி]
