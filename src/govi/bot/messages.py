@@ -77,7 +77,8 @@ def money(x: float) -> str:
     return f"{x:,.0f}"
 
 
-def format_answer(a: Answer, lang: str, texts: Texts) -> str:
+def format_answer(a: Answer, lang: str, texts: Texts, made_on: dt.date | None = None) -> str:
+    """made_on: the forecasts' date, given only when it is before today (the daily job failed)."""
     t = texts
     title = t.msg("title", lang, crop=t.label(a.commodity, a.variety, lang),
                   market=t.market(a.market, lang))
@@ -100,6 +101,8 @@ def format_answer(a: Answer, lang: str, texts: Texts) -> str:
             t.msg(verdict, lang),
         ]
     lines += ["", t.msg("disclaimer", lang)]
+    if made_on is not None:
+        lines.append(t.msg("old_forecast", lang, date=t.date(made_on, lang)))
     if a.model_old:
         lines.append(t.msg("old_model", lang))
     return "\n".join(lines)

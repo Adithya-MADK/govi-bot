@@ -6,6 +6,8 @@ A *series* is one (commodity, variety, market) combination; it is what we foreca
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -19,13 +21,15 @@ from range_prices r
 join markets m on m.id = r.market_id
 join commodities c on c.id = r.commodity_id
 where r.source = 'harti_daily' and r.price_type = 'wholesale'
+  and r.period_start >= :since
 """
+EARLIEST = dt.date(1900, 1, 1)
 
 
-def load_raw(s: Session) -> pd.DataFrame:
-    """All HARTI daily wholesale rows, exactly as stored."""
-    df = pd.DataFrame(s.execute(text(_SQL)).all(), columns=["date", "market", "commodity",
-                                                             "variety", "lo", "hi"])
+def load_raw(s: Session, since: dt.date | None = None) -> pd.DataFrame:
+    """HARTI daily wholesale rows (all of them, or from `since`), exactly as stored."""
+    df = pd.DataFrame(s.execute(text(_SQL), {"since": since or EARLIEST}).all(),
+                      columns=["date", "market", "commodity", "variety", "lo", "hi"])
     df["date"] = pd.to_datetime(df["date"])
     df["mid"] = (df["lo"] + df["hi"]) / 2
     return df.sort_values(["date", *SERIES]).reset_index(drop=True)
@@ -96,8 +100,8 @@ def modelable_series(panel: pd.DataFrame) -> pd.DataFrame:
     return ok.reset_index()[SERIES]
 
 
-def load_panel(s: Session) -> pd.DataFrame:
-    return clean(load_raw(s))[0]
+def load_panel(s: Session, since: dt.date | None = None) -> pd.DataFrame:
+    return clean(load_raw(s, since))[0]
 
 
 def market_calendar(df: pd.DataFrame) -> pd.DataFrame:
@@ -111,10 +115,11 @@ def market_calendar(df: pd.DataFrame) -> pd.DataFrame:
     return cal.reset_index(drop=True)
 
 
-def load_weather(s: Session) -> pd.DataFrame:
+def load_weather(s: Session, since: dt.date | None = None) -> pd.DataFrame:
     """Observed daily weather (forecast rows excluded), one row per location and date."""
     rows = s.execute(text("select location, date, rain_mm, temp_mean_c from weather_daily "
-                          "where not is_forecast")).all()
+                          "where not is_forecast and date >= :since"),
+                     {"since": since or EARLIEST}).all()
     df = pd.DataFrame(rows, columns=["location", "date", "rain_mm", "temp_mean_c"])
     df["date"] = pd.to_datetime(df["date"])
     return df.sort_values(["location", "date"]).reset_index(drop=True)

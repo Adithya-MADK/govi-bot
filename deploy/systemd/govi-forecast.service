@@ -1,0 +1,11 @@
+[Unit]
+Description=Govi Bot forecasts for the new day
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=azureuser
+WorkingDirectory=/home/azureuser/govi-bot
+ExecStart=/home/azureuser/govi-bot/deploy/forecast.sh
+TimeoutStartSec=900
