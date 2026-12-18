@@ -324,6 +324,8 @@ uv run govi bot      # long polling; runs while this window is open
 - "Up" or "down" means the forecast is at least 3% from the latest price. Crops where the model is no better than the last price are described as expected to stay close to it.
 - `data/bot/usage.jsonl` records each question (time, crop, type, market, language, outcome) without names, user ids or typed text. `data/bot/users.json` keeps each user's language under a salted hash.
 
+The bot runs 24/7 on an Azure VM; see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Roadmap
 
 | Phase | Goal | Status |

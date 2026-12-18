@@ -11,6 +11,12 @@ param(
     [string]$Log = "$env:USERPROFILE\govi-train.log"
 )
 $ErrorActionPreference = 'Continue'
+# Task Scheduler may not have Docker Desktop and uv on PATH
+foreach ($dir in "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin",
+                 "$env:LOCALAPPDATA\Programs\Python\Python313\Scripts",
+                 "$env:USERPROFILE\.local\bin", "$env:SystemRoot\System32\OpenSSH") {
+    if ((Test-Path $dir) -and ($env:Path -notlike "*$dir*")) { $env:Path = "$dir;$env:Path" }
+}
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $env:PYTHONIOENCODING = 'utf-8'
 $sshOpts = @('-i', $Key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20',
