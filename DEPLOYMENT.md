@@ -35,7 +35,9 @@ copy of the VM's before training.
 - **Connecting:** SSH works only from the IP in the NSG inbound rule for port 22 (Azure Portal →
   VM → Networking).
   - If your home IP changes, or Cloudflare WARP is on, SSH times out.
-  - Update the rule to "My IP address", or turn WARP off.
+  - Update the rule to "My IP address", or turn WARP off. The weekly training updates the rule by
+    itself (see "The laptop"); to do only that, run
+    `powershell -ExecutionPolicy Bypass -File deploy\weekly-train.ps1 -CheckOnly`.
 
   ```sh
   ssh -i ~/.ssh/foody-vm_key.pem azureuser@20.214.227.106
@@ -97,6 +99,11 @@ tail -5 ~/govi-bot/data/bot/usage.jsonl # latest questions
 
 On the laptop, `~\govi-train.log` shows the weekly training. A failed SSH check is logged as
 `FAILED: SSH to VM failed: check NSG rule IP / WARP. Laptop database not changed.`
+
+Before that check, the log says what happened to the firewall rule:
+- `NSG rule SSH-MyIP already allows the current IP` or `NSG rule SSH-MyIP source changed: <old> -> <new>/32`;
+- `FAILED: Azure CLI is not installed` or `FAILED: Azure CLI is not logged in`: see "The laptop";
+- `FAILED: Cloudflare WARP seems to be on`: turn WARP off, then run the task again.
 
 ## Updating the code
 
@@ -166,13 +173,26 @@ To go back to an older model, write its folder name into `models/LATEST`, then r
 
 - **Weekly training:** [deploy/weekly-train.ps1](deploy/weekly-train.ps1), run by Task Scheduler
   (`govi train-weekly`, Sunday 20:00, "run as soon as possible after a missed start"). The script:
-  1. tests SSH and stops if it fails;
-  2. downloads the VM's dump;
-  3. restores it into the laptop Postgres in one transaction;
-  4. trains;
-  5. uploads the model and rebuilds the forecasts on the VM.
+  1. sets the source of the NSG rule `SSH-MyIP` (on `foody-vm-nsg`) to the laptop's public IP, if it
+     changed. It changes nothing else in Azure, and always sets a single `/32` address;
+  2. tests SSH and stops if it fails;
+  3. downloads the VM's dump;
+  4. restores it into the laptop Postgres in one transaction;
+  5. trains;
+  6. uploads the model and rebuilds the forecasts on the VM.
 
-  It needs Docker Desktop running.
+  It needs Docker Desktop running and the Azure CLI logged in. With `-CheckOnly` it stops after step 2.
+- **Azure CLI, once:** in a normal PowerShell window (not as administrator):
+
+  ```powershell
+  winget install --exact --id Microsoft.AzureCLI
+  # close and reopen PowerShell, then:
+  az login    # pick the subscription that contains foody-vm
+  az network nsg list --query "[?name=='foody-vm-nsg'].resourceGroup" --output tsv   # prints one group
+  ```
+
+  If the last command prints nothing, choose the right subscription with
+  `az account set --subscription "<name>"`. If the log says "not logged in", run `az login` again.
 - **If training is missed for a while:** the bot keeps answering with the older model. After 14 days
   it adds a "may be less reliable" line.
 - **Not on the laptop any more:** the `govi update-daily` task is disabled, and the laptop must not
